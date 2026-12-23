@@ -18,13 +18,13 @@ export async function clearSolo(backend: Backend) {
   await Promise.all([p.meta, p.host, p.public, p.hostId].map((path) => backend.set(path, null)));
 }
 
-export async function createSolo(backend: Backend, name: string, level: Level, bots: number, format: Format, rules: Rules) {
+export async function createSolo(backend: Backend, name: string, level: Level, bots: number, format: Format, rules: Rules, limit?: number) {
   await clearSolo(backend);
   const p = paths(SOLO_CODE);
   // Drop seats left from an earlier game with more bots.
   await Promise.all(NAMES.map((_, i) => backend.set(`${p.players}/bot${i}`, null)));
   await backend.set(p.hostId, backend.uid);
-  await backend.set(p.meta, JSON.stringify({ status: 'lobby', format, bots: level, rules } satisfies Meta));
+  await backend.set(p.meta, JSON.stringify({ status: 'lobby', format, bots: level, rules, limit } satisfies Meta));
   const seat = (id: string, value: Seat) => backend.set(`${p.players}/${id}`, JSON.stringify(value));
   await seat(backend.uid, { name, joinedAt: 0 });
   for (let i = 0; i < bots; i++) {

@@ -89,6 +89,14 @@ describe('match', () => {
     expect(after.players.map((p) => p.eliminated)).toEqual([false, false, true]);
     expect(nextRound(after).round.order).not.toContain('c');
   });
+  it('uses the match total that was chosen', () => {
+    const g = newGame(seats, 'match', fixed, 0, undefined, 100);
+    const scored = { ...g, players: g.players.map((p) => ({ ...p, score: p.id === 'b' ? 90 : p.id === 'c' ? 91 : 0 })),
+      round: { ...g.round, order: ['a', 'b', 'c'], turn: 0, hands: { a: [ACE], b: [KING], c: [KING + 13] } } };
+    const after = apply(scored, 'a', { type: 'declare' });
+    expect(after.players.map((p) => p.eliminated)).toEqual([false, false, true]);
+    expect(nextRound(after).limit).toBe(100);
+  });
   it('plays whole matches to a winner without losing cards', () => {
     for (let n = 0; n < 200; n++) {
       let g = newGame(seats, 'match');

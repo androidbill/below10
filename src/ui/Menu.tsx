@@ -56,7 +56,7 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <p><b>Your turn:</b> take the top card of the deck or the discard pile, then throw one card, or several of the same rank. You can't throw back the single card you just took from the pile.</p>
                 <p><b>Declare:</b> with {DECLARE_MAX} or less, you may declare before drawing. If anyone ties or beats you, you add {PENALTY} penalty points.</p>
                 <p><b>House rules</b> are chosen before a game. <b>2 decks</b> seats up to 8. <b>Runs</b> lets you throw 3 or more in a row of one suit, Ace low. <b>Flip-flop jokers</b> adds 4 jokers that count −1, +4, −6 or +8 for one, two, three or four held.</p>
-                <p><b>Scoring:</b> after each round everyone adds their hand total. Over {SCORE_LIMIT} and you're out. If nobody declares in {TURNS_EACH} turns each, the lowest hand wins the round.</p>
+                <p><b>Scoring:</b> after each round everyone adds their hand total. Go over the match total ({SCORE_LIMIT} unless changed) and you're out. If nobody declares in {TURNS_EACH} turns each, the lowest hand wins the round.</p>
               </div>
             )}
             {panel === 'install' && (

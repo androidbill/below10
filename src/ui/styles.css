@@ -117,6 +117,11 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .example .mini { margin: 0; flex-wrap: nowrap; }
 .card.joker { color: var(--accent); }
 
+.match-total { display: flex; align-items: center; gap: 8px; }
+.match-total span { flex: 1; text-align: left; }
+.match-total button { width: 52px; flex: none; }
+.match-total input { width: 76px; flex: none; text-align: center; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

@@ -11,6 +11,7 @@ export interface Host {
   rematch(): void;
   setFormat(format: Format): void;
   setRules(rules: Rules): void;
+  setLimit(limit: number): void;
   stop(): void;
 }
 
@@ -54,7 +55,7 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     const version = state?.game.version ?? 0;
     meta = { ...meta, status: 'started' };
     void backend.set(p.meta, JSON.stringify(meta));
-    commit(newGame(table, meta.format, Math.random, version, meta.rules), true);
+    commit(newGame(table, meta.format, Math.random, version, meta.rules, meta.limit), true);
   };
 
   const rematch = () => {
@@ -111,6 +112,10 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     },
     setRules: (rules) => {
       meta = { ...meta, rules };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    setLimit: (limit) => {
+      meta = { ...meta, limit };
       void backend.set(p.meta, JSON.stringify(meta));
     },
     stop: () => {

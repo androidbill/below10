@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { MIN_PLAYERS } from '../game/engine';
+import { MIN_PLAYERS, SCORE_LIMIT } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from '../net/backend';
 import { paths, voteAgain } from '../net/room';
 import { HouseRules, saveRules } from './HouseRules';
+import { MatchTotal, saveLimit } from './MatchTotal';
 import { Menu } from './Menu';
 import { Results } from './Results';
 import { Table } from './Table';
@@ -53,6 +54,8 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
           hostId={hostId}
           format={meta.format}
           rules={meta.rules ?? CLASSIC}
+          limit={meta.limit ?? SCORE_LIMIT}
+          onLimit={(n) => { saveLimit(n); host.current?.setLimit(n); }}
           onRules={(r) => { saveRules(r); host.current?.setRules(r); }}
           onFormat={(f) => host.current?.setFormat(f)}
           onStart={() => host.current?.start()}
@@ -90,6 +93,8 @@ function Lobby(props: {
   me: string;
   hostId: string | null;
   format: 'match' | 'single';
+  limit: number;
+  onLimit: (n: number) => void;
   rules: Rules;
   onRules: (r: Rules) => void;
   onFormat: (f: 'match' | 'single') => void;
@@ -124,15 +129,19 @@ function Lobby(props: {
       {isHost ? (
         <>
           <div className="toggle">
-            <button className={props.format === 'match' ? 'selected' : ''} onClick={() => props.onFormat('match')}>Match to 50</button>
+            <button className={props.format === 'match' ? 'selected' : ''} onClick={() => props.onFormat('match')}>Match</button>
             <button className={props.format === 'single' ? 'selected' : ''} onClick={() => props.onFormat('single')}>Single round</button>
           </div>
+          {props.format === 'match' && <MatchTotal value={props.limit} onChange={props.onLimit} />}
           <button className="primary" disabled={props.seats.length < MIN_PLAYERS} onClick={props.onStart}>
             {props.seats.length < MIN_PLAYERS ? 'Waiting for players…' : 'Start game'}
           </button>
         </>
       ) : (
-        <p className="center">Waiting for the host to start…</p>
+        <>
+          <p className="center">{props.format === 'match' ? `Match to ${props.limit}` : 'Single round'}</p>
+          <p className="center">Waiting for the host to start…</p>
+        </>
       )}
     </section>
   );

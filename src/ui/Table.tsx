@@ -101,6 +101,7 @@ export function Table({ backend, code, game, hand, online }: {
     <section className="table" ref={root}>
       <header>
         <b>Round {game.roundNo}</b>
+        {game.format === 'match' && <span>to {game.limit}</span>}
         <span>Turn {game.turnNo} of {TURNS_EACH}</span>
         {game.deadline > 0 && <Timer backend={backend} deadline={game.deadline} />}
       </header>

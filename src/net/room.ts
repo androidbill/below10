@@ -1,6 +1,6 @@
 import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
-import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, currentPlayer } from '../game/engine';
+import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
 
@@ -8,7 +8,7 @@ export const TURN_MS = 30_000;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /** `bots` is set for a solo game against the computer. */
-export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules }
+export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number }
 /** `again` is the version of the finished game this player wants to replay. */
 export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */
@@ -17,6 +17,7 @@ export interface PublicState {
   status: Game['status'];
   format: Format;
   rules: Rules;
+  limit: number;
   roundNo: number;
   turnId: string;
   turnNo: number;
@@ -57,6 +58,7 @@ export function publicState(game: Game, deadline: number): PublicState {
     status: game.status,
     format: game.format,
     rules: game.rules ?? CLASSIC,
+    limit: game.limit ?? SCORE_LIMIT,
     roundNo: game.roundNo,
     turnId,
     turnNo: Math.floor(r.turnsTaken / r.order.length) + 1,
@@ -98,13 +100,13 @@ async function takeSeat(backend: Backend, code: string, name: string) {
   await backend.set(`${paths(code).players}/${backend.uid}`, JSON.stringify(seat));
 }
 
-export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, random = Math.random): Promise<string> {
+export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, limit = SCORE_LIMIT, random = Math.random): Promise<string> {
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('');
     const p = paths(code);
     if (await backend.get(p.hostId)) continue;
     await backend.set(p.hostId, backend.uid);
-    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match', rules } satisfies Meta));
+    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match', rules, limit } satisfies Meta));
     await takeSeat(backend, code, name);
     return code;
   }

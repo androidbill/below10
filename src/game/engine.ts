@@ -49,6 +49,8 @@ export interface Game {
   version: number;
   /** Missing in games saved before house rules existed. */
   rules?: Rules;
+  /** The match total: going over it puts a player out. Missing means the usual 50. */
+  limit?: number;
   format: Format;
   players: Player[];
   roundNo: number;
@@ -81,12 +83,13 @@ export function newGame(
   random: Random = Math.random,
   version = 0,
   rules: Rules = CLASSIC,
+  limit = SCORE_LIMIT,
 ): Game {
   if (seats.length < MIN_PLAYERS || seats.length > maxPlayers(rules)) throw new Error(`Need 2 to ${maxPlayers(rules)} players`);
   const players = seats.map((s) => ({ id: s.id, name: s.name, score: 0, eliminated: false }));
   const starter = players[Math.floor(random() * players.length)].id;
   return {
-    version: version + 1, rules, format, players, roundNo: 1, starter, status: 'playing',
+    version: version + 1, rules, limit, format, players, roundNo: 1, starter, status: 'playing',
     round: deal(orderFrom(players, starter), rules, random), result: null, winners: [],
   };
 }
@@ -125,7 +128,7 @@ function finishRound(game: Game, declarer: string | null): Game {
   const players = game.players.map((p) => {
     if (!(p.id in added)) return p;
     const score = p.score + added[p.id];
-    return { ...p, score, eliminated: game.format === 'match' && score > SCORE_LIMIT };
+    return { ...p, score, eliminated: game.format === 'match' && score > (game.limit ?? SCORE_LIMIT) };
   });
 
   let status: Game['status'] = 'roundOver';

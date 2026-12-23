@@ -55,6 +55,8 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - Runs: also throw 3 or more in a row of one suit. Ace is low; no wrapping. The highest card lands on top.
 - Flip-flop jokers: 4 jokers (also with 2 decks). One, two, three or four held count -1, +4, -6, +8. A hand never counts below 0. Jokers go together but are not wild.
 
+**Match total.** A match puts a player out once they go over the total: 50 by default, or any number from 1 to 999.
+
 **Solo play against bots** (added after the first release)
 - 1 to 5 bots (7 with two decks) at Easy, Medium or Hard, for a match or a single round.
 - No turn timer. The game is saved on the device and works offline.
