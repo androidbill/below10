@@ -1,4 +1,5 @@
 import { type Card, points, rankOf, shuffle, total } from './cards';
+import { CLASSIC, type Rules, fullDeck, isSet, isThrow, maxPlayers } from './rules';
 
 export const HAND_SIZE = 7;
 export const DECLARE_MAX = 9;
@@ -6,7 +7,6 @@ export const PENALTY = 20;
 export const SCORE_LIMIT = 50;
 export const TURNS_EACH = 12;
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 6;
 
 export type Format = 'match' | 'single';
 export type Action =
@@ -47,6 +47,8 @@ export interface RoundResult {
 
 export interface Game {
   version: number;
+  /** Missing in games saved before house rules existed. */
+  rules?: Rules;
   format: Format;
   players: Player[];
   roundNo: number;
@@ -59,8 +61,8 @@ export interface Game {
 
 type Random = () => number;
 
-function deal(order: string[], random: Random): Round {
-  const deck = shuffle(Array.from({ length: 52 }, (_, i) => i), random);
+function deal(order: string[], rules: Rules, random: Random): Round {
+  const deck = shuffle(fullDeck(rules), random);
   const hands: Record<string, Card[]> = {};
   for (const id of order) hands[id] = deck.splice(0, HAND_SIZE);
   return { order, turn: 0, turnsTaken: 0, phase: 'draw', drawnFromPile: null, drawn: null, moves: {}, lastMover: null, known: {}, hands, deck, pile: [deck.pop()!] };
@@ -78,13 +80,14 @@ export function newGame(
   format: Format,
   random: Random = Math.random,
   version = 0,
+  rules: Rules = CLASSIC,
 ): Game {
-  if (seats.length < MIN_PLAYERS || seats.length > MAX_PLAYERS) throw new Error('Need 2 to 6 players');
+  if (seats.length < MIN_PLAYERS || seats.length > maxPlayers(rules)) throw new Error(`Need 2 to ${maxPlayers(rules)} players`);
   const players = seats.map((s) => ({ id: s.id, name: s.name, score: 0, eliminated: false }));
   const starter = players[Math.floor(random() * players.length)].id;
   return {
-    version: version + 1, format, players, roundNo: 1, starter, status: 'playing',
-    round: deal(orderFrom(players, starter), random), result: null, winners: [],
+    version: version + 1, rules, format, players, roundNo: 1, starter, status: 'playing',
+    round: deal(orderFrom(players, starter), rules, random), result: null, winners: [],
   };
 }
 
@@ -95,7 +98,7 @@ export function nextRound(game: Game, random: Random = Math.random): Game {
   const starter = after.find((p) => !p.eliminated)!.id;
   return {
     ...game, version: game.version + 1, roundNo: game.roundNo + 1, starter, status: 'playing',
-    round: deal(orderFrom(game.players, starter), random), result: null,
+    round: deal(orderFrom(game.players, starter), game.rules ?? CLASSIC, random), result: null,
   };
 }
 
@@ -197,10 +200,12 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
   }
 
   if (round.phase !== 'throw') throw new Error('Draw a card first');
-  const cards = action.cards;
+  let cards = action.cards;
   if (cards.length === 0 || new Set(cards).size !== cards.length) throw new Error('Choose cards to throw');
   if (!cards.every((c) => hand.includes(c))) throw new Error('You do not hold that card');
-  if (!cards.every((c) => rankOf(c) === rankOf(cards[0]))) throw new Error('Cards must share a rank');
+  if (!isThrow(cards, game.rules)) throw new Error('Those cards cannot go together');
+  // A run is laid down in order, leaving its highest card on top.
+  if (!isSet(cards)) cards = [...cards].sort((a, b) => rankOf(a) - rankOf(b));
   if (cards.length === 1 && cards[0] === round.drawnFromPile) throw new Error('You just took that card');
 
   const after: Round = {

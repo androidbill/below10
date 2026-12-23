@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { MAX_PLAYERS, MIN_PLAYERS } from '../game/engine';
+import { MIN_PLAYERS } from '../game/engine';
+import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from '../net/backend';
 import { paths, voteAgain } from '../net/room';
+import { HouseRules, saveRules } from './HouseRules';
 import { Menu } from './Menu';
 import { Results } from './Results';
 import { Table } from './Table';
@@ -50,7 +52,8 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
           me={me}
           hostId={hostId}
           format={meta.format}
-          seated={seats.some((s) => s.id === me)}
+          rules={meta.rules ?? CLASSIC}
+          onRules={(r) => { saveRules(r); host.current?.setRules(r); }}
           onFormat={(f) => host.current?.setFormat(f)}
           onStart={() => host.current?.start()}
         />
@@ -87,13 +90,16 @@ function Lobby(props: {
   me: string;
   hostId: string | null;
   format: 'match' | 'single';
-  seated: boolean;
+  rules: Rules;
+  onRules: (r: Rules) => void;
   onFormat: (f: 'match' | 'single') => void;
   onStart: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}${location.pathname}?room=${props.code}`;
   const isHost = props.me === props.hostId;
+  const limit = maxPlayers(props.rules);
+  const seats = props.seats.slice(0, limit);
   const share = async () => {
     if (navigator.share) return void navigator.share({ title: 'Below 10', url: link }).catch(() => {});
     await navigator.clipboard.writeText(link);
@@ -105,15 +111,16 @@ function Lobby(props: {
       <p className="code">{props.code}</p>
       <button onClick={share}>{copied ? 'Link copied' : 'Share invite link'}</button>
       <ul>
-        {props.seats.map((s) => (
+        {seats.map((s) => (
           <li key={s.id}>
             <i className={props.online[s.id] ? 'dot on' : 'dot'} />
             {s.name}{s.id === props.me ? ' (you)' : ''}{s.id === props.hostId ? <b>host</b> : null}
           </li>
         ))}
       </ul>
-      <p className="small">{props.seats.length} of {MAX_PLAYERS} players</p>
-      {!props.seated && <p className="error">This room is full.</p>}
+      <p className="small">{seats.length} of {limit} players</p>
+      {!seats.some((s) => s.id === props.me) && props.seats.length > limit && <p className="error">This room is full.</p>}
+      <HouseRules rules={props.rules} players={seats.length} onChange={isHost ? props.onRules : undefined} />
       {isHost ? (
         <>
           <div className="toggle">

@@ -1,5 +1,6 @@
-import { type Card, points, rankOf, shuffle, total } from './cards';
+import { type Card, isJoker, points, rankOf, shuffle, suitOf, total } from './cards';
 import { type Action, type Game, DECLARE_MAX, TURNS_EACH, currentPlayer } from './engine';
+import { CLASSIC, RUN_MIN, type Rules, fullDeck } from './rules';
 
 export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: { id: Level; name: string }[] = [
@@ -10,6 +11,7 @@ export const LEVELS: { id: Level; name: string }[] = [
 
 /** Exactly what a person in this seat could know. Bots are given nothing else. */
 export interface BotView {
+  rules: Rules;
   hand: Card[];
   phase: 'draw' | 'throw';
   drawnFromPile: Card | null;
@@ -26,6 +28,7 @@ export function botView(game: Game): BotView {
   const me = currentPlayer(game);
   const after = [...r.order.slice(r.turn + 1), ...r.order.slice(0, r.turn)];
   return {
+    rules: game.rules ?? CLASSIC,
     hand: r.hands[me],
     phase: r.phase,
     drawnFromPile: r.drawnFromPile,
@@ -38,12 +41,39 @@ export function botView(game: Game): BotView {
 
 type Random = () => number;
 
-/** Every whole set the hand can throw: all the cards of one rank together. */
-function sets(hand: Card[], drawnFromPile: Card | null): Card[][] {
+/** Every run the hand holds, including the shorter ones inside a long one. */
+function runs(hand: Card[]): Card[][] {
+  const out: Card[][] = [];
+  for (let suit = 0; suit < 4; suit++) {
+    const byRank = new Map(hand.filter((c) => suitOf(c) === suit).map((c) => [rankOf(c), c]));
+    for (const low of byRank.keys()) {
+      const run: Card[] = [];
+      for (let rank = low; byRank.has(rank); rank++) {
+        run.push(byRank.get(rank)!);
+        if (run.length >= RUN_MIN) out.push([...run]);
+      }
+    }
+  }
+  return out;
+}
+
+/** What the hand can throw: all the cards of one rank, or a run if those are on. */
+function throwsFrom(hand: Card[], drawnFromPile: Card | null, rules: Rules): Card[][] {
   const byRank = new Map<number, Card[]>();
   for (const c of hand) byRank.set(rankOf(c), [...(byRank.get(rankOf(c)) ?? []), c]);
-  return [...byRank.values()].filter((s) => !(s.length === 1 && s[0] === drawnFromPile));
+  const sets = [...byRank.values()].flatMap((set) =>
+    // With jokers, how many you keep matters, so any number of them may be the better throw.
+    isJoker(set[0]) ? set.map((_, i) => set.slice(0, i + 1)) : [set]);
+  const all = rules.runs ? [...sets, ...runs(hand)] : sets;
+  return all.filter((s) => !(s.length === 1 && s[0] === drawnFromPile));
 }
+
+/** How much taking this card would add to the hand. */
+const added = (hand: Card[], card: Card) => total([...hand, card]) - total(hand);
+
+const matches = (view: BotView, card: Card) =>
+  view.hand.some((c) => rankOf(c) === rankOf(card)) ||
+  (view.rules.runs && runs([...view.hand, card]).some((run) => run.includes(card)));
 
 const without = (hand: Card[], cards: Card[]) => hand.filter((c) => !cards.includes(c));
 
@@ -51,7 +81,7 @@ const without = (hand: Card[], cards: Card[]) => hand.filter((c) => !cards.inclu
 function bestThrow(view: BotView, hand: Card[], drawnFromPile: Card | null) {
   const next = view.others[0];
   let best: { cards: Card[]; cost: number } | null = null;
-  for (const cards of sets(hand, drawnFromPile)) {
+  for (const cards of throwsFrom(hand, drawnFromPile, view.rules)) {
     let cost = total(without(hand, cards));
     if (next?.known.some((k) => rankOf(k) === rankOf(cards[0]))) cost += 2;
     if (!best || cost < best.cost) best = { cards, cost };
@@ -62,7 +92,7 @@ function bestThrow(view: BotView, hand: Card[], drawnFromPile: Card | null) {
 /** Cards whose whereabouts this player cannot know. */
 function unseen(view: BotView): Card[] {
   const seen = new Set([...view.hand, ...view.discards, ...view.others.flatMap((o) => o.known)]);
-  return Array.from({ length: 52 }, (_, i) => i).filter((c) => !seen.has(c));
+  return fullDeck(view.rules).filter((c) => !seen.has(c));
 }
 
 /** Estimates the chance that someone ties or beats this hand, by dealing out the unseen cards. */
@@ -103,26 +133,27 @@ export function chooseAction(view: BotView, level: Level, random: Random = Math.
     const top = view.pileTop;
     let takePile = false;
     if (level === 'medium') {
-      takePile = points(top) <= 3 || view.hand.some((c) => rankOf(c) === rankOf(top));
+      takePile = added(view.hand, top) <= 3 || matches(view, top);
     } else if (level === 'hard') {
       // Take low cards and pairs, or whatever beats the average of what the deck might give.
       const pool = unseen(view);
       const fromDeck = pool.reduce((sum, c) => sum + bestThrow(view, [...view.hand, c], null).cost, 0) / Math.max(1, pool.length);
       takePile =
-        points(top) <= 3 ||
-        view.hand.some((c) => rankOf(c) === rankOf(top)) ||
+        added(view.hand, top) <= 3 ||
+        matches(view, top) ||
         bestThrow(view, [...view.hand, top], top).cost < fromDeck;
     }
     return { type: 'draw', from: takePile ? 'pile' : 'deck' };
   }
 
-  const options = sets(view.hand, view.drawnFromPile);
+  const options = throwsFrom(view.hand, view.drawnFromPile, view.rules);
   if (level === 'easy') {
     const allowed = view.hand.filter((c) => c !== view.drawnFromPile);
     return { type: 'throw', cards: [allowed.reduce((a, b) => (points(b) > points(a) ? b : a))] };
   }
   if (level === 'medium') {
-    const value = (s: Card[]) => total(s);
+    // The throw that takes the most off the hand.
+    const value = (s: Card[]) => total(view.hand) - total(without(view.hand, s));
     return { type: 'throw', cards: options.reduce((a, b) => (value(b) > value(a) ? b : a)) };
   }
   return { type: 'throw', cards: bestThrow(view, view.hand, view.drawnFromPile).cards };

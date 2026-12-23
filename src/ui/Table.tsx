@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Card, label, rankOf, total } from '../game/cards';
 import { type Action, DECLARE_MAX, TURNS_EACH } from '../game/engine';
+import { isThrow, joins } from '../game/rules';
 import type { Backend } from '../net/backend';
 import { type HandState, type PublicState, paths } from '../net/room';
 import { CardView } from './CardView';
@@ -39,6 +40,7 @@ export function Table({ backend, code, game, hand, online }: {
   const sum = total(cards);
   const justTook = selection.length === 1 && selection[0] === hand?.drawnFromPile;
   const canDeclare = canDraw && cards.length > 0 && sum <= DECLARE_MAX;
+  const legal = isThrow(selection, game.rules);
 
   // The pile shows the latest throw as a small fan, down to whatever is on top now.
   const top = game.lastThrow.indexOf(game.pileTop);
@@ -67,7 +69,7 @@ export function Table({ backend, code, game, hand, online }: {
   const toggle = (card: Card) => {
     if (selection.includes(card)) setPicked(selection.filter((c) => c !== card));
     // The newest pick goes last, so it lands on top of the pile.
-    else setPicked(selection.every((c) => rankOf(c) === rankOf(card)) ? [...selection, card] : [card]);
+    else setPicked(joins(selection, card, cards, game.rules) ? [...selection, card] : [card]);
   };
 
   const turnName = game.players.find((p) => p.id === game.turnId)?.name;
@@ -77,15 +79,16 @@ export function Table({ backend, code, game, hand, online }: {
   else if (canDraw) hint = 'Your turn. Take from the deck or the pile.';
   else if (!canThrow) hint = <>Sending<Dots /></>;
   else if (justTook) hint = "You can't throw back the card you just took.";
-  else if (selection.length) hint = 'Same-rank cards can go together.';
+  else if (selection.length && !legal) hint = 'A run needs 3 or more in a row.';
+  else if (selection.length) hint = game.rules.runs ? 'Same rank, or a run in one suit, can go together.' : 'Same-rank cards can go together.';
   else if (hand?.drawn != null) hint = `You ${hand.drawnFromPile === null ? 'drew' : 'took'} ${label(hand.drawn)}. Now throw a card.`;
   else hint = 'Pick a card to throw.';
 
   let button;
   if (canThrow) {
     button = (
-      <button className="primary" disabled={!selection.length || justTook} onClick={() => { send({ type: 'throw', cards: selection }); setPicked([]); }}>
-        {selection.length ? `Throw ${cardsInWords(selection)}` : 'Pick a card to throw'}
+      <button className="primary" disabled={!legal || justTook} onClick={() => { send({ type: 'throw', cards: selection }); setPicked([]); }}>
+        {legal ? `Throw ${cardsInWords(selection)}` : selection.length ? 'Pick the rest of the run' : 'Pick a card to throw'}
       </button>
     );
   } else if (canDeclare) {

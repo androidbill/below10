@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Backend } from './backend';
 import { runHost } from './host';
+import { CLASSIC } from '../game/rules';
 import { SOLO_CODE, createSolo } from './solo';
 import { type HandState, type PublicState, TURN_MS, createRoom, joinRoom, paths, voteAgain } from './room';
 
@@ -81,7 +82,7 @@ describe('host', () => {
     const memory = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } as unknown as Storage;
     const { data, make } = memoryBackends();
     const you = { ...make('you'), memory };
-    await createSolo(you, 'Ana', 'medium', 2, 'single');
+    await createSolo(you, 'Ana', 'medium', 2, 'single', CLASSIC);
     const p = paths(SOLO_CODE);
     const table = () => JSON.parse(data.get(p.public)!) as PublicState;
     const host = await runHost(you, SOLO_CODE);

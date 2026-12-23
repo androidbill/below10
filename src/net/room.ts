@@ -1,13 +1,14 @@
 import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
-import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MAX_PLAYERS, MIN_PLAYERS, currentPlayer } from '../game/engine';
+import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, currentPlayer } from '../game/engine';
+import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
 
 export const TURN_MS = 30_000;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /** `bots` is set for a solo game against the computer. */
-export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level }
+export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules }
 /** `again` is the version of the finished game this player wants to replay. */
 export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */
@@ -15,6 +16,7 @@ export interface PublicState {
   version: number;
   status: Game['status'];
   format: Format;
+  rules: Rules;
   roundNo: number;
   turnId: string;
   turnNo: number;
@@ -54,6 +56,7 @@ export function publicState(game: Game, deadline: number): PublicState {
     version: game.version,
     status: game.status,
     format: game.format,
+    rules: game.rules ?? CLASSIC,
     roundNo: game.roundNo,
     turnId,
     turnNo: Math.floor(r.turnsTaken / r.order.length) + 1,
@@ -70,12 +73,11 @@ export function publicState(game: Game, deadline: number): PublicState {
   };
 }
 
-/** Lobby seats in joining order; anyone past the sixth has no seat. */
+/** Lobby seats in joining order. The house rules decide how many of them get to play. */
 export function seatsFrom(children: Record<string, string>) {
   return Object.entries(children)
     .map(([id, json]) => ({ id, ...(JSON.parse(json) as Seat) }))
-    .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))
-    .slice(0, MAX_PLAYERS);
+    .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
 }
 
 /** Who at the table has asked to play the finished game again. Bots are always willing, so aren't counted. */
@@ -96,13 +98,13 @@ async function takeSeat(backend: Backend, code: string, name: string) {
   await backend.set(`${paths(code).players}/${backend.uid}`, JSON.stringify(seat));
 }
 
-export async function createRoom(backend: Backend, name: string, random = Math.random): Promise<string> {
+export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, random = Math.random): Promise<string> {
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('');
     const p = paths(code);
     if (await backend.get(p.hostId)) continue;
     await backend.set(p.hostId, backend.uid);
-    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match' } satisfies Meta));
+    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match', rules } satisfies Meta));
     await takeSeat(backend, code, name);
     return code;
   }
@@ -114,7 +116,7 @@ export async function joinRoom(backend: Backend, code: string, name: string): Pr
   const metaJson = await backend.get(p.meta);
   if (!metaJson) throw new Error('No room with that code.');
   if (await backend.get(`${p.players}/${backend.uid}`)) return;
-  const { status } = JSON.parse(metaJson) as Meta;
+  const { status, rules } = JSON.parse(metaJson) as Meta;
   if (status === 'ended') throw new Error('That game has ended.');
   if (status !== 'lobby') throw new Error('That game has already started.');
   const taken = await new Promise<number>((resolve) => {
@@ -126,6 +128,6 @@ export async function joinRoom(backend: Backend, code: string, name: string): Pr
       queueMicrotask(() => stop());
     });
   });
-  if (taken >= MAX_PLAYERS) throw new Error('That room is full.');
+  if (taken >= maxPlayers(rules)) throw new Error('That room is full.');
   await takeSeat(backend, code, name);
 }

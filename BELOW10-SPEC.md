@@ -47,11 +47,16 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 **(proposed)**
 - Turns have a 30-second timer. If it runs out, the game draws from the deck and throws the highest card. It never declares for you.
 - A player who drops can rejoin the same seat.
-- No ads or house rules in version 1.
+- No ads.
 - Playing online needs an internet connection.
 
+**House rules** (chosen before a game, all free)
+- Decks: 1 (up to 6 players) or 2 (104 cards, up to 8; five or more of a kind can go together).
+- Runs: also throw 3 or more in a row of one suit. Ace is low; no wrapping. The highest card lands on top.
+- Flip-flop jokers: 4 jokers (also with 2 decks). One, two, three or four held count -1, +4, -6, +8. A hand never counts below 0. Jokers go together but are not wild.
+
 **Solo play against bots** (added after the first release)
-- 1 to 5 bots at Easy, Medium or Hard, for a match or a single round.
+- 1 to 5 bots (7 with two decks) at Easy, Medium or Hard, for a match or a single round.
 - No turn timer. The game is saved on the device and works offline.
 - Easy throws its highest card and declares as soon as it can. Medium throws its biggest set, takes useful pile cards and declares at 6 or less. Hard also watches what others pick up and declares only when it is unlikely to be caught.
 - Bots see only what a person in their seat would see.

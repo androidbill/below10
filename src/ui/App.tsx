@@ -3,6 +3,7 @@ import { type Backend, createBackend } from '../net/backend';
 import { createRoom, joinRoom, paths } from '../net/room';
 import { SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
 import { BotSetup } from './BotSetup';
+import { savedRules } from './HouseRules';
 import { Menu } from './Menu';
 import { RoomView } from './RoomView';
 
@@ -49,8 +50,8 @@ export function App() {
     setCode('');
   };
 
-  const startSolo: Parameters<typeof BotSetup>[0]['onStart'] = async (level, bots, format) => {
-    await createSolo(solo, name.trim() || 'You', level, bots, format);
+  const startSolo: Parameters<typeof BotSetup>[0]['onStart'] = async (level, bots, format, rules) => {
+    await createSolo(solo, name.trim() || 'You', level, bots, format, rules);
     localStorage.setItem('b10-solo', '1');
     setPlayingSolo(true);
   };
@@ -77,7 +78,7 @@ export function App() {
         Your name
         <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} />
       </label>
-      <button className="primary" disabled={!backend || busy} onClick={() => enter(createRoom)}>Create room</button>
+      <button className="primary" disabled={!backend || busy} onClick={() => enter((b, who) => createRoom(b, who, savedRules()))}>Create room</button>
       <div className="join">
         <input aria-label="Room code" placeholder="CODE" value={code} maxLength={5} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button disabled={!backend || busy || code.length !== 5} onClick={() => enter(async (b, who) => { await joinRoom(b, code, who); return code; })}>Join room</button>

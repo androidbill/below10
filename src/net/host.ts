@@ -1,6 +1,7 @@
 import { botView, chooseAction } from '../game/bot';
 import { type Format, type Game, apply, autoPlay, currentPlayer, newGame, nextRound } from '../game/engine';
 import type { Backend } from './backend';
+import { type Rules, maxPlayers } from '../game/rules';
 import { type Meta, type Request, TURN_MS, paths, publicState, rematchVotes, seatsFrom } from './room';
 
 export interface Host {
@@ -9,6 +10,7 @@ export interface Host {
   /** Starts again now with the bots and whoever has asked to play again. */
   rematch(): void;
   setFormat(format: Format): void;
+  setRules(rules: Rules): void;
   stop(): void;
 }
 
@@ -46,12 +48,13 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     publish();
   };
 
-  const begin = (table = seats) => {
+  const begin = (waiting = seats) => {
+    const table = waiting.slice(0, maxPlayers(meta.rules));
     if (table.length < 2) return;
     const version = state?.game.version ?? 0;
     meta = { ...meta, status: 'started' };
     void backend.set(p.meta, JSON.stringify(meta));
-    commit(newGame(table, meta.format, Math.random, version), true);
+    commit(newGame(table, meta.format, Math.random, version, meta.rules), true);
   };
 
   const rematch = () => {
@@ -104,6 +107,10 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     nextRound: () => { if (state?.game.status === 'roundOver') commit(nextRound(state.game), true); },
     setFormat: (format) => {
       meta = { ...meta, format };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    setRules: (rules) => {
+      meta = { ...meta, rules };
       void backend.set(p.meta, JSON.stringify(meta));
     },
     stop: () => {
