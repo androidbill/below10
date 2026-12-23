@@ -44,7 +44,8 @@ export function Table({ backend, code, game, hand, online }: {
 
   // The pile shows the latest throw as a small fan, down to whatever is on top now.
   const top = game.lastThrow.indexOf(game.pileTop);
-  const pile = top >= 0 ? game.lastThrow.slice(0, top + 1) : [game.pileTop];
+  // It is briefly empty when someone has taken its only card and not yet thrown.
+  const pile = top >= 0 ? game.lastThrow.slice(0, top + 1) : game.pileTop == null ? [] : [game.pileTop];
 
   useCardMotion(root, (el) => {
     if (el.closest('.hand')) return 'deck';
@@ -125,6 +126,7 @@ export function Table({ backend, code, game, hand, online }: {
           <span>{game.deckCount}</span>
         </button>
         <div data-origin="pile" className={`pile${canDraw ? ' nudge' : ''}`}>
+          {!pile.length && <span className="card empty" aria-label="The pile is empty" />}
           {pile.map((c, i) => (
             <CardView key={c} card={c} onClick={canDraw && i === pile.length - 1 ? () => send({ type: 'draw', from: 'pile' }) : undefined} />
           ))}
