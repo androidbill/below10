@@ -1,0 +1,83 @@
+import { type Format, type Game, apply, autoPlay, currentPlayer, newGame, nextRound } from '../game/engine';
+import type { Backend } from './backend';
+import { type Meta, type Request, TURN_MS, paths, publicState, seatsFrom } from './room';
+
+export interface Host {
+  start(): void;
+  nextRound(): void;
+  rematch(): void;
+  setFormat(format: Format): void;
+  stop(): void;
+}
+
+/** The host's device holds the full game, deals, and checks every move. */
+export async function runHost(backend: Backend, code: string): Promise<Host> {
+  const p = paths(code);
+  const saved = await backend.get(p.host);
+  let state: { game: Game; deadline: number } | null = saved ? JSON.parse(saved) : null;
+  let meta: Meta = JSON.parse((await backend.get(p.meta))!);
+  let seats: ReturnType<typeof seatsFrom> = [];
+
+  const publish = () => {
+    if (!state) return;
+    const { game, deadline } = state;
+    void backend.set(p.host, JSON.stringify(state));
+    for (const player of game.players) {
+      const cards = game.round.hands[player.id] ?? [];
+      const drawnFromPile = player.id === currentPlayer(game) ? game.round.drawnFromPile : null;
+      void backend.set(`${p.hands}/${player.id}`, JSON.stringify({ cards, drawnFromPile }));
+    }
+    void backend.set(p.public, JSON.stringify(publicState(game, deadline)));
+  };
+
+  /** Applies a change, restarting the clock only when the turn passes to someone else. */
+  const commit = (game: Game, freshClock = false) => {
+    const sameTurn = !freshClock && state && currentPlayer(state.game) === currentPlayer(game);
+    state = { game, deadline: sameTurn ? state!.deadline : backend.now() + TURN_MS };
+    publish();
+  };
+
+  const begin = () => {
+    if (seats.length < 2) return;
+    const version = state?.game.version ?? 0;
+    meta = { ...meta, status: 'started' };
+    void backend.set(p.meta, JSON.stringify(meta));
+    commit(newGame(seats, meta.format, Math.random, version), true);
+  };
+
+  const stopSeats = backend.watchChildren(p.players, (c) => { seats = seatsFrom(c); });
+  const stopActions = backend.watchChildren(p.actions, (requests) => {
+    for (const [playerId, json] of Object.entries(requests)) {
+      if (!state || state.game.status !== 'playing') return;
+      const request = JSON.parse(json) as Request;
+      if (request.v !== state.game.version) continue;
+      try {
+        commit(apply(state.game, playerId, request.action));
+      } catch (error) {
+        console.warn('Refused move', error);
+      }
+    }
+  });
+
+  const clock = setInterval(() => {
+    if (state?.game.status === 'playing' && backend.now() > state.deadline) commit(autoPlay(state.game), true);
+  }, 500);
+
+  // After a reload the saved game resumes with a full turn on the clock.
+  if (state) commit(state.game, true);
+
+  return {
+    start: begin,
+    rematch: begin,
+    nextRound: () => { if (state?.game.status === 'roundOver') commit(nextRound(state.game), true); },
+    setFormat: (format) => {
+      meta = { ...meta, format };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    stop: () => {
+      clearInterval(clock);
+      stopSeats();
+      stopActions();
+    },
+  };
+}

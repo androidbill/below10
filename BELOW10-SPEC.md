@@ -1,0 +1,97 @@
+# Below 10: game and app spec (draft 3, 23 December 2026)
+
+A seven-card "get low and declare" card game, built as a progressive web app (PWA).
+
+Items marked **(proposed)** are my suggestions, not rules you have chosen.
+
+## 1. Rules
+
+### Cards and players
+- 2 to 6 players, one 52-card deck, no jokers.
+- Ace is 1 point, 2 to 10 are face value, Jack, Queen and King are 10.
+
+### Setup
+- Deal 7 cards to each player.
+- The rest form a face-down deck. Turn its top card face up to start the discard pile.
+- **(proposed)** A random player starts the first round, then the start moves clockwise.
+
+### A turn
+1. **Declare** (optional): if your hand totals 9 or less, you may declare before drawing.
+2. **Draw**: otherwise take the top card of the deck or of the discard pile.
+3. **Throw**: discard one card, or several of the same rank. You cannot throw back the single card you just took from the discard pile.
+
+- **(proposed)** When throwing several cards, you choose which one ends up on top.
+- If the deck runs out, shuffle the discard pile (except its top card) to make a new deck.
+
+### Ending a round
+- On a declare, all hands are revealed.
+- The declarer wins only if every other total is higher.
+- If anyone ties or beats the declarer, the declarer loses and the lowest hand wins. Players tied for lowest share the win.
+- A player with no cards has 0 and declares at the start of their next turn.
+- If nobody declares after 12 turns each, the lowest hand wins.
+
+### Scoring a match
+- After each round, every player adds their hand total to their score.
+- A beaten declarer adds 20 more.
+- A score over 50 eliminates the player (exactly 50 stays in).
+- The last player left wins.
+- **(proposed)** If everyone left goes over 50 in the same round, the lowest score wins; equal scores share the win.
+
+## 2. Version 1 scope
+**Online multiplayer with rooms.**
+- A player opens the PWA and types their name. No account or password.
+- The host creates a room and gets a join code and a link to share.
+- Others join with the code or link. The host starts the game when 2 to 6 players are in.
+- Each player plays on their own device.
+
+**(proposed)**
+- Turns have a 30-second timer. If it runs out, the game draws from the deck and throws the highest card. It never declares for you.
+- A player who drops can rejoin the same seat.
+- No computer players, ads or house rules in version 1.
+- Playing needs an internet connection.
+
+## 3. Screens
+| Screen | Contents |
+|---|---|
+| Home | Name, Create room, Join room, How to play |
+| Lobby | Join code, share link, players in the room, match or single round, Start (host only) |
+| Table | Your hand with its running total, other players with card counts and scores, deck, discard pile, turn timer, Declare button |
+| Round result | All hands, totals, who won, penalty, running scores |
+| Match result | Final standings, play again with the same room |
+| How to play | The rules in our own words |
+| Menu (hamburger, top right) | Themes, How to play, Leave game |
+
+**Table behaviour**
+- Draw first (tap the deck or pile), then select cards and tap Throw.
+- Only cards of the same rank can be selected together.
+- Declare is enabled only at the start of your turn with 9 or less.
+
+## Look and themes
+- Dark background by default.
+- Players choose their own theme from **Themes** in the menu. The choice is saved on their device and changes only their screen.
+- Playful and rounded, inspired by the feel of undertengame.com, but not a duplicate: our own colours, logo, card backs and layout details, and no copied art or mascot.
+
+## 4. Backend and hosting
+- **Firebase Anonymous Authentication:** gives each device an identity without a sign-up.
+- **Cloud Firestore or Realtime Database (proposed: Realtime Database):** holds rooms and game state, and shows who is connected.
+- **Hosting (proposed: Firebase Hosting):** same project as the backend, with the code kept in a GitHub repository. GitHub Pages would also work, since it only has to serve the app files.
+- **Security rules:** each player can read only their own hand until a declare.
+
+**Who deals and checks moves**
+| Option | Cost | Trade-off |
+|---|---|---|
+| **Host device deals (chosen)** | Free Spark plan | A host who knows developer tools could see cards; the game pauses if the host drops |
+| Cloud Functions deal | Needs the pay-as-you-go Blaze plan and a billing card | Fairer, and does not depend on the host |
+
+## 5. PWA basics
+- **(proposed)** TypeScript, React and Vite.
+- Web app manifest (name "Below 10", icons, standalone display) and a service worker that caches the app files.
+- Phone-first, portrait layout that also works on desktop.
+- Game rules kept separate from the screens and covered by tests, so dealing can later move to a server.
+- Readable suits and ranks, large tap targets, keyboard support.
+
+## 6. Identity
+The name is **Below 10**, with its own artwork, characters, wording and sounds. The rules follow the seven-card style described at undertengame.com; that site claims "UnderTen" as a trademark, so none of its name, art or text is used.
+
+## 7. Open questions
+None for now.

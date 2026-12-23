@@ -1,0 +1,106 @@
+import type { Card } from '../game/cards';
+import { type Action, type Format, type Game, type Player, type RoundResult, MAX_PLAYERS, currentPlayer } from '../game/engine';
+import type { Backend } from './backend';
+
+export const TURN_MS = 30_000;
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+export interface Meta { status: 'lobby' | 'started'; format: Format }
+export interface Seat { name: string; joinedAt: number }
+/** What every player may see. Other hands appear only in `result`. */
+export interface PublicState {
+  version: number;
+  status: Game['status'];
+  format: Format;
+  roundNo: number;
+  turnId: string;
+  turnNo: number;
+  phase: 'draw' | 'throw';
+  deadline: number;
+  pileTop: Card;
+  deckCount: number;
+  players: (Player & { cards: number })[];
+  result: RoundResult | null;
+  winners: string[];
+}
+export interface HandState { cards: Card[]; drawnFromPile: Card | null }
+export interface Request { v: number; nonce: number; action: Action }
+
+export const paths = (code: string) => {
+  const root = `rooms/${code}`;
+  return {
+    hostId: `${root}/hostId`,
+    meta: `${root}/meta`,
+    players: `${root}/players`,
+    online: `${root}/online`,
+    public: `${root}/public`,
+    hands: `${root}/hands`,
+    host: `${root}/host`,
+    actions: `${root}/actions`,
+  };
+};
+
+export function publicState(game: Game, deadline: number): PublicState {
+  const r = game.round;
+  const turnId = currentPlayer(game);
+  return {
+    version: game.version,
+    status: game.status,
+    format: game.format,
+    roundNo: game.roundNo,
+    turnId,
+    turnNo: Math.floor(r.turnsTaken / r.order.length) + 1,
+    phase: r.phase,
+    deadline,
+    pileTop: r.pile[r.pile.length - 1],
+    deckCount: r.deck.length,
+    players: game.players.map((p) => ({ ...p, cards: r.hands[p.id]?.length ?? 0 })),
+    result: game.result,
+    winners: game.winners,
+  };
+}
+
+/** Lobby seats in joining order; anyone past the sixth has no seat. */
+export function seatsFrom(children: Record<string, string>) {
+  return Object.entries(children)
+    .map(([id, json]) => ({ id, ...(JSON.parse(json) as Seat) }))
+    .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))
+    .slice(0, MAX_PLAYERS);
+}
+
+async function takeSeat(backend: Backend, code: string, name: string) {
+  const seat: Seat = { name, joinedAt: backend.now() };
+  await backend.set(`${paths(code).players}/${backend.uid}`, JSON.stringify(seat));
+}
+
+export async function createRoom(backend: Backend, name: string, random = Math.random): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('');
+    const p = paths(code);
+    if (await backend.get(p.hostId)) continue;
+    await backend.set(p.hostId, backend.uid);
+    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match' } satisfies Meta));
+    await takeSeat(backend, code, name);
+    return code;
+  }
+  throw new Error('Could not find a free room code. Try again.');
+}
+
+export async function joinRoom(backend: Backend, code: string, name: string): Promise<void> {
+  const p = paths(code);
+  const metaJson = await backend.get(p.meta);
+  if (!metaJson) throw new Error('No room with that code.');
+  if (await backend.get(`${p.players}/${backend.uid}`)) return;
+  if ((JSON.parse(metaJson) as Meta).status !== 'lobby') throw new Error('That game has already started.');
+  const taken = await new Promise<number>((resolve) => {
+    let done = false;
+    const stop = backend.watchChildren(p.players, (c) => {
+      if (done) return;
+      done = true;
+      resolve(Object.keys(c).length);
+      queueMicrotask(() => stop());
+    });
+  });
+  if (taken >= MAX_PLAYERS) throw new Error('That room is full.');
+  await takeSeat(backend, code, name);
+}
