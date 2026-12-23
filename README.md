@@ -9,7 +9,9 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. Without Firebase settings in `.env.local` the app runs in **test mode**: open two tabs, create a room in one and join it from the other.
+Then open http://localhost:5173. With Firebase settings in `.env.local` this uses the live database.
+
+To try it without Firebase, run `npm run dev:test`, then create a room in one tab and join it from another.
 
 ```powershell
 npm test

@@ -17,12 +17,19 @@ export type Action =
 
 export interface Player { id: string; name: string; score: number; eliminated: boolean }
 
+/** What a player did on their latest turn, as far as everyone could see. */
+export interface Move { from: 'deck' | 'pile'; took: Card | null; threw: Card[] }
+
 export interface Round {
   order: string[];
   turn: number;
   turnsTaken: number;
   phase: 'draw' | 'throw';
   drawnFromPile: Card | null;
+  /** The card taken this turn, from either place. Private to its holder. */
+  drawn: Card | null;
+  moves: Record<string, Move>;
+  lastMover: string | null;
   hands: Record<string, Card[]>;
   deck: Card[];
   pile: Card[];
@@ -54,7 +61,7 @@ function deal(order: string[], random: Random): Round {
   const deck = shuffle(Array.from({ length: 52 }, (_, i) => i), random);
   const hands: Record<string, Card[]> = {};
   for (const id of order) hands[id] = deck.splice(0, HAND_SIZE);
-  return { order, turn: 0, turnsTaken: 0, phase: 'draw', drawnFromPile: null, hands, deck, pile: [deck.pop()!] };
+  return { order, turn: 0, turnsTaken: 0, phase: 'draw', drawnFromPile: null, drawn: null, moves: {}, lastMover: null, hands, deck, pile: [deck.pop()!] };
 }
 
 /** Seat order of the players still in, beginning with `starter`. */
@@ -178,7 +185,11 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     }
     return {
       ...game, version,
-      round: { ...next, phase: 'throw', hands: { ...round.hands, [playerId]: [...hand, card] } },
+      round: {
+        ...next, phase: 'throw', drawn: card,
+        moves: { ...round.moves, [playerId]: { from: action.from, took: next.drawnFromPile, threw: [] } },
+        hands: { ...round.hands, [playerId]: [...hand, card] },
+      },
     };
   }
 
@@ -197,6 +208,9 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     turnsTaken: round.turnsTaken + 1,
     phase: 'draw',
     drawnFromPile: null,
+    drawn: null,
+    moves: { ...round.moves, [playerId]: { ...round.moves?.[playerId]!, threw: cards } },
+    lastMover: playerId,
   };
   const moved: Game = { ...game, version, round: after };
   if (after.turnsTaken >= TURNS_EACH * after.order.length) return finishRound(moved, null);

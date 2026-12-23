@@ -24,8 +24,10 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     void backend.set(p.host, JSON.stringify(state));
     for (const player of game.players) {
       const cards = game.round.hands[player.id] ?? [];
-      const drawnFromPile = player.id === currentPlayer(game) ? game.round.drawnFromPile : null;
-      void backend.set(`${p.hands}/${player.id}`, JSON.stringify({ cards, drawnFromPile }));
+      const mine = player.id === currentPlayer(game);
+      const drawnFromPile = mine ? game.round.drawnFromPile : null;
+      const drawn = mine ? game.round.drawn ?? null : null;
+      void backend.set(`${p.hands}/${player.id}`, JSON.stringify({ cards, drawnFromPile, drawn }));
     }
     void backend.set(p.public, JSON.stringify(publicState(game, deadline)));
   };

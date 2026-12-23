@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react';
+import { type Card, label, rankOf, total } from '../game/cards';
+import { type Action, DECLARE_MAX, TURNS_EACH } from '../game/engine';
+import type { Backend } from '../net/backend';
+import { type HandState, type PublicState, paths } from '../net/room';
+import { CardView } from './CardView';
+import { flyGhost, useCardMotion } from './motion';
+import { cardsInWords, moveInWords } from './words';
+
+function Timer({ backend, deadline }: { backend: Backend; deadline: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 250);
+    return () => clearInterval(id);
+  }, []);
+  const seconds = Math.max(0, Math.ceil((deadline - backend.now()) / 1000));
+  return <span className={seconds <= 5 ? 'timer low' : 'timer'}>{seconds}s</span>;
+}
+
+const Dots = () => <span className="dots" aria-hidden="true"><i /><i /><i /></span>;
+
+export function Table({ backend, code, game, hand, online }: {
+  backend: Backend;
+  code: string;
+  game: PublicState;
+  hand: HandState | null;
+  online: Record<string, string>;
+}) {
+  const me = backend.uid;
+  const [picked, setPicked] = useState<Card[]>([]);
+  const [sent, setSent] = useState(-1);
+  const root = useRef<HTMLElement>(null);
+  const cards = [...(hand?.cards ?? [])].sort((a, b) => rankOf(a) - rankOf(b) || a - b);
+  const selection = picked.filter((c) => cards.includes(c));
+  const myTurn = game.turnId === me;
+  const waiting = sent === game.version;
+  const canDraw = myTurn && !waiting && game.phase === 'draw';
+  const canThrow = myTurn && !waiting && game.phase === 'throw';
+  const sum = total(cards);
+  const justTook = selection.length === 1 && selection[0] === hand?.drawnFromPile;
+  const canDeclare = canDraw && cards.length > 0 && sum <= DECLARE_MAX;
+
+  // The pile shows the latest throw as a small fan, down to whatever is on top now.
+  const top = game.lastThrow.indexOf(game.pileTop);
+  const pile = top >= 0 ? game.lastThrow.slice(0, top + 1) : [game.pileTop];
+
+  useCardMotion(root, (el) => {
+    if (el.closest('.hand')) return 'deck';
+    return game.lastMover && game.lastMover !== me ? `seat-${game.lastMover}` : null;
+  });
+
+  // Another player's new card goes into a hand we can't see, so show it travelling there.
+  const flown = useRef(game.version);
+  useEffect(() => {
+    if (flown.current === game.version) return;
+    flown.current = game.version;
+    const move = game.moves[game.turnId];
+    if (game.turnId === me || game.phase !== 'throw' || !move) return;
+    const find = (name: string) => root.current?.querySelector(`[data-origin="${name}"]`) ?? null;
+    flyGhost(find(move.took === null ? 'deck' : 'pile'), find(`seat-${game.turnId}`), find('deck'));
+  }, [game, me]);
+
+  const send = (action: Action) => {
+    setSent(game.version);
+    void backend.set(`${paths(code).actions}/${me}`, JSON.stringify({ v: game.version, nonce: Date.now(), action }));
+  };
+  const toggle = (card: Card) => {
+    if (selection.includes(card)) setPicked(selection.filter((c) => c !== card));
+    // The newest pick goes last, so it lands on top of the pile.
+    else setPicked(selection.every((c) => rankOf(c) === rankOf(card)) ? [...selection, card] : [card]);
+  };
+
+  const turnName = game.players.find((p) => p.id === game.turnId)?.name;
+  let hint;
+  if (!myTurn) hint = <>{turnName} is thinking<Dots /></>;
+  else if (canDeclare) hint = 'Declare now, or draw to try for lower.';
+  else if (canDraw) hint = 'Your turn. Take from the deck or the pile.';
+  else if (!canThrow) hint = <>Sending<Dots /></>;
+  else if (justTook) hint = "You can't throw back the card you just took.";
+  else if (selection.length) hint = 'Same-rank cards can go together.';
+  else if (hand?.drawn != null) hint = `You ${hand.drawnFromPile === null ? 'drew' : 'took'} ${label(hand.drawn)}. Now throw a card.`;
+  else hint = 'Pick a card to throw.';
+
+  let button;
+  if (canThrow) {
+    button = (
+      <button className="primary" disabled={!selection.length || justTook} onClick={() => { send({ type: 'throw', cards: selection }); setPicked([]); }}>
+        {selection.length ? `Throw ${cardsInWords(selection)}` : 'Pick a card to throw'}
+      </button>
+    );
+  } else if (canDeclare) {
+    button = <button className="primary glow" onClick={() => send({ type: 'declare' })}>Declare at {sum}</button>;
+  } else {
+    button = <button className="primary" disabled>{!myTurn ? `${turnName}'s turn` : canDraw ? 'Draw a card' : 'Sending'}</button>;
+  }
+
+  return (
+    <section className="table" ref={root}>
+      <header>
+        <b>Round {game.roundNo}</b>
+        <span>Turn {game.turnNo} of {TURNS_EACH}</span>
+        <Timer backend={backend} deadline={game.deadline} />
+      </header>
+      <ul className="others">
+        {game.players.filter((p) => p.id !== me).map((p) => {
+          const move = game.moves[p.id];
+          return (
+            <li key={p.id} data-origin={`seat-${p.id}`} className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}`}>
+              <b><i className={online[p.id] ? 'dot on' : 'dot'} />{p.name}</b>
+              <span>{p.eliminated ? 'Out' : <><em key={p.cards} className="bump">{p.cards}</em> cards</>}</span>
+              <span className="small">{p.score} pts</span>
+              <span className="last" key={move ? moveInWords(move) : 'none'}>
+                {move ? moveInWords(move) : p.id === game.turnId ? <>Thinking<Dots /></> : p.eliminated ? '' : 'Waiting'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="piles">
+        <button data-origin="deck" className={`card back${canDraw ? ' nudge' : ''}`} disabled={!canDraw} onClick={() => send({ type: 'draw', from: 'deck' })} aria-label="Draw from the deck">
+          <span>{game.deckCount}</span>
+        </button>
+        <div data-origin="pile" className={`pile${canDraw ? ' nudge' : ''}`}>
+          {pile.map((c, i) => (
+            <CardView key={c} card={c} onClick={canDraw && i === pile.length - 1 ? () => send({ type: 'draw', from: 'pile' }) : undefined} />
+          ))}
+        </div>
+      </div>
+      <p className="hint" role="status">{hint}</p>
+      <div className="hand" style={{ gridTemplateColumns: cards.length > 1 ? `repeat(${cards.length - 1}, minmax(0, 50px)) 66px` : '66px' }}>
+        {cards.map((c) => (
+          <CardView key={c} card={c} selected={selection.includes(c)} fresh={canThrow && c === hand?.drawn} onClick={() => toggle(c)} />
+        ))}
+      </div>
+      {hand && !cards.length && <p className="center">{game.players.find((p) => p.id === me)?.eliminated ? "You're out. Watching the rest." : 'No cards left.'}</p>}
+      <footer>
+        <div className="total"><b key={sum} className="bump">{sum}</b><span>total</span></div>
+        {button}
+      </footer>
+    </section>
+  );
+}

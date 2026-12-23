@@ -63,6 +63,9 @@ describe('host', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(read<HandState>(`${p.hands}/${first}`).cards).toHaveLength(8);
     expect(read<PublicState>(p.public).deadline).toBe(pub.deadline);
+    // A card drawn from the deck is told to its holder only.
+    expect(read<HandState>(`${p.hands}/${first}`).drawn).not.toBeNull();
+    expect(read<PublicState>(p.public).moves[first]).toEqual({ from: 'deck', took: null, threw: [] });
 
     await vi.advanceTimersByTimeAsync(TURN_MS + 1000);
     pub = read<PublicState>(p.public);

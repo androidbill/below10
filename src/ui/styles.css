@@ -78,10 +78,49 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .total span { color: var(--muted); font-size: 12px; }
 
 .results { display: flex; flex-direction: column; gap: 10px; }
-.row { display: grid; grid-template-columns: 1fr 50px 110px; text-align: right; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 40px 84px; text-align: right; align-items: start; }
 .row b { text-align: left; }
 .mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
 .mini .card { width: 34px; height: 48px; border-radius: 6px; border-width: 1px; }
 .mini .card .corner { font-size: 13px; top: 3px; left: 4px; }
 .mini .card .pip { display: none; }
 .mini em { margin-left: 6px; font-style: normal; color: var(--muted); }
+
+/* Movement and reveal */
+button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
+.pile { display: flex; min-width: 66px; }
+.pile .card + .card { margin-left: -44px; }
+.card .new { position: absolute; top: -10px; left: 50%; translate: -50% 0; background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; border-radius: 8px; padding: 1px 6px; }
+.nudge { animation: nudge 1.6s ease-in-out infinite; }
+.bump { display: inline-block; font-style: normal; animation: bump .35s ease-out; }
+.glow { animation: glow 1.4s ease-in-out infinite; }
+.last { font-size: 13px; color: var(--muted); min-height: 36px; animation: fade .25s ease-out; }
+.dots i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; animation: dot 1s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+
+.splash { position: fixed; inset: 0; z-index: 2; border: 0; border-radius: 0; background: rgb(0 0 0 / .8); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.splash b { font-size: min(18vw, 84px); color: var(--accent); animation: slap .45s cubic-bezier(.2, 1.6, .4, 1); }
+.results li { transition: box-shadow .3s; }
+.results li.won { box-shadow: 0 0 0 3px var(--accent); }
+.tag-pill { margin-left: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; font-size: 11px; text-transform: uppercase; }
+.tag-pill.win { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mini.open .card { animation: turn-over .35s ease-out; }
+.mini .card.back { display: inline-block; background-size: auto; }
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; background: var(--accent); animation: fall linear both; }
+.confetti i:nth-child(3n) { background: #4ade80; }
+.confetti i:nth-child(3n + 1) { background: #ffd166; }
+
+@keyframes nudge { 50% { translate: 0 -4px; } }
+@keyframes bump { 50% { scale: 1.45; } }
+@keyframes glow { 50% { box-shadow: 0 0 18px 2px var(--accent); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes dot { 30% { translate: 0 -4px; } }
+@keyframes slap { from { scale: 2.4; rotate: -12deg; opacity: 0; } }
+@keyframes turn-over { from { transform: rotateY(90deg); } }
+@keyframes fall { to { translate: 0 105vh; rotate: 540deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

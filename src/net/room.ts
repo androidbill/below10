@@ -1,5 +1,5 @@
 import type { Card } from '../game/cards';
-import { type Action, type Format, type Game, type Player, type RoundResult, MAX_PLAYERS, currentPlayer } from '../game/engine';
+import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MAX_PLAYERS, currentPlayer } from '../game/engine';
 import type { Backend } from './backend';
 
 export const TURN_MS = 30_000;
@@ -18,12 +18,16 @@ export interface PublicState {
   phase: 'draw' | 'throw';
   deadline: number;
   pileTop: Card;
+  /** The cards of the latest throw, the top one last. */
+  lastThrow: Card[];
+  lastMover: string | null;
+  moves: Record<string, Move>;
   deckCount: number;
   players: (Player & { cards: number })[];
   result: RoundResult | null;
   winners: string[];
 }
-export interface HandState { cards: Card[]; drawnFromPile: Card | null }
+export interface HandState { cards: Card[]; drawnFromPile: Card | null; drawn: Card | null }
 export interface Request { v: number; nonce: number; action: Action }
 
 export const paths = (code: string) => {
@@ -53,6 +57,9 @@ export function publicState(game: Game, deadline: number): PublicState {
     phase: r.phase,
     deadline,
     pileTop: r.pile[r.pile.length - 1],
+    lastThrow: (r.lastMover && r.moves?.[r.lastMover]?.threw) || [],
+    lastMover: r.lastMover ?? null,
+    moves: r.moves ?? {},
     deckCount: r.deck.length,
     players: game.players.map((p) => ({ ...p, cards: r.hands[p.id]?.length ?? 0 })),
     result: game.result,
