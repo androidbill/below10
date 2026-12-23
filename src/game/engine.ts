@@ -30,6 +30,8 @@ export interface Round {
   drawn: Card | null;
   moves: Record<string, Move>;
   lastMover: string | null;
+  /** Cards each player was seen taking from the pile and still holds. */
+  known: Record<string, Card[]>;
   hands: Record<string, Card[]>;
   deck: Card[];
   pile: Card[];
@@ -61,7 +63,7 @@ function deal(order: string[], random: Random): Round {
   const deck = shuffle(Array.from({ length: 52 }, (_, i) => i), random);
   const hands: Record<string, Card[]> = {};
   for (const id of order) hands[id] = deck.splice(0, HAND_SIZE);
-  return { order, turn: 0, turnsTaken: 0, phase: 'draw', drawnFromPile: null, drawn: null, moves: {}, lastMover: null, hands, deck, pile: [deck.pop()!] };
+  return { order, turn: 0, turnsTaken: 0, phase: 'draw', drawnFromPile: null, drawn: null, moves: {}, lastMover: null, known: {}, hands, deck, pile: [deck.pop()!] };
 }
 
 /** Seat order of the players still in, beginning with `starter`. */
@@ -189,6 +191,7 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
         ...next, phase: 'throw', drawn: card,
         moves: { ...round.moves, [playerId]: { from: action.from, took: next.drawnFromPile, threw: [] } },
         hands: { ...round.hands, [playerId]: [...hand, card] },
+        known: action.from === 'pile' ? { ...round.known, [playerId]: [...(round.known?.[playerId] ?? []), card] } : round.known,
       },
     };
   }
@@ -211,6 +214,7 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     drawn: null,
     moves: { ...round.moves, [playerId]: { ...round.moves?.[playerId]!, threw: cards } },
     lastMover: playerId,
+    known: { ...round.known, [playerId]: (round.known?.[playerId] ?? []).filter((c) => !cards.includes(c)) },
   };
   const moved: Game = { ...game, version, round: after };
   if (after.turnsTaken >= TURNS_EACH * after.order.length) return finishRound(moved, null);

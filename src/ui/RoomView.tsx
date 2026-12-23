@@ -12,7 +12,7 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
   const me = backend.uid;
 
   const leave = () => {
-    const question = isHost ? 'You are the host. Leaving ends this game for everyone. Leave?' : 'Leave this game?';
+    const question = meta?.bots ? 'End this game?' : isHost ? 'You are the host. Leaving ends this game for everyone. Leave?' : 'Leave this game?';
     if (!confirm(question)) return;
     if (meta?.status === 'lobby') void backend.set(`${paths(code).players}/${me}`, null);
     onExit();
@@ -26,6 +26,8 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
       {hostAway && <p className="banner" role="status">The host is away. The game is paused.</p>}
       {!meta ? (
         <p className="center">Connecting…</p>
+      ) : meta.bots && !game ? (
+        <p className="center">Dealing…</p>
       ) : meta.status === 'lobby' || !game ? (
         <Lobby
           code={code}

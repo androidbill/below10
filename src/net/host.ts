@@ -1,3 +1,4 @@
+import { botView, chooseAction } from '../game/bot';
 import { type Format, type Game, apply, autoPlay, currentPlayer, newGame, nextRound } from '../game/engine';
 import type { Backend } from './backend';
 import { type Meta, type Request, TURN_MS, paths, publicState, seatsFrom } from './room';
@@ -18,6 +19,8 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   let meta: Meta = JSON.parse((await backend.get(p.meta))!);
   let seats: ReturnType<typeof seatsFrom> = [];
 
+  let changedAt = 0;
+
   const publish = () => {
     if (!state) return;
     const { game, deadline } = state;
@@ -35,7 +38,10 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   /** Applies a change, restarting the clock only when the turn passes to someone else. */
   const commit = (game: Game, freshClock = false) => {
     const sameTurn = !freshClock && state && currentPlayer(state.game) === currentPlayer(game);
-    state = { game, deadline: sameTurn ? state!.deadline : backend.now() + TURN_MS };
+    // Nobody is waiting on you in a game against bots, so it has no clock.
+    const deadline = meta.bots ? 0 : sameTurn ? state!.deadline : backend.now() + TURN_MS;
+    state = { game, deadline };
+    changedAt = backend.now();
     publish();
   };
 
@@ -47,7 +53,11 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     commit(newGame(seats, meta.format, Math.random, version), true);
   };
 
-  const stopSeats = backend.watchChildren(p.players, (c) => { seats = seatsFrom(c); });
+  const stopSeats = backend.watchChildren(p.players, (c) => {
+    seats = seatsFrom(c);
+    // A bot game has no lobby to wait in.
+    if (meta.bots && !state) begin();
+  });
   const stopActions = backend.watchChildren(p.actions, (requests) => {
     for (const [playerId, json] of Object.entries(requests)) {
       if (!state || state.game.status !== 'playing') return;
@@ -62,8 +72,18 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   });
 
   const clock = setInterval(() => {
-    if (state?.game.status === 'playing' && backend.now() > state.deadline) commit(autoPlay(state.game), true);
-  }, 500);
+    if (state?.game.status !== 'playing') return;
+    const { game, deadline } = state;
+    const id = currentPlayer(game);
+    if (meta.bots && seats.some((s) => s.id === id && s.bot)) {
+      // A pause long enough to follow, shorter once only bots are left in the round.
+      const watching = game.round.order.includes(backend.uid);
+      if (backend.now() - changedAt < (watching ? 900 : 300)) return;
+      commit(apply(game, id, chooseAction(botView(game), meta.bots)));
+    } else if (deadline && backend.now() > deadline) {
+      commit(autoPlay(game), true);
+    }
+  }, 100);
 
   // After a reload the saved game resumes with a full turn on the clock.
   if (state) commit(state.game, true);

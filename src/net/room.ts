@@ -1,3 +1,4 @@
+import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
 import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MAX_PLAYERS, currentPlayer } from '../game/engine';
 import type { Backend } from './backend';
@@ -5,8 +6,9 @@ import type { Backend } from './backend';
 export const TURN_MS = 30_000;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-export interface Meta { status: 'lobby' | 'started'; format: Format }
-export interface Seat { name: string; joinedAt: number }
+/** `bots` is set for a solo game against the computer. */
+export interface Meta { status: 'lobby' | 'started'; format: Format; bots?: Level }
+export interface Seat { name: string; joinedAt: number; bot?: boolean }
 /** What every player may see. Other hands appear only in `result`. */
 export interface PublicState {
   version: number;

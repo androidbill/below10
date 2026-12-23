@@ -99,7 +99,7 @@ export function Table({ backend, code, game, hand, online }: {
       <header>
         <b>Round {game.roundNo}</b>
         <span>Turn {game.turnNo} of {TURNS_EACH}</span>
-        <Timer backend={backend} deadline={game.deadline} />
+        {game.deadline > 0 && <Timer backend={backend} deadline={game.deadline} />}
       </header>
       <ul className="others">
         {game.players.filter((p) => p.id !== me).map((p) => {

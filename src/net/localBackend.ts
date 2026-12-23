@@ -4,16 +4,16 @@ import type { Backend } from './backend';
  * Test mode: rooms live in this browser's storage, so each tab is a separate player.
  * It enforces no security and cannot connect two devices.
  */
-export function localBackend(): Backend {
-  const PREFIX = 'b10:';
-  let uid = sessionStorage.getItem('b10-uid');
+export function localBackend(options: { prefix?: string; uid?: string; memory?: Storage } = {}): Backend {
+  const PREFIX = options.prefix ?? 'b10:';
+  let uid = options.uid ?? sessionStorage.getItem('b10-uid');
   if (!uid) {
     uid = Math.random().toString(36).slice(2, 10);
     sessionStorage.setItem('b10-uid', uid);
   }
 
   const listeners = new Set<(path: string) => void>();
-  const channel = new BroadcastChannel('below10');
+  const channel = new BroadcastChannel(PREFIX);
   const emit = (path: string) => listeners.forEach((l) => l(path));
   channel.onmessage = (e) => emit(e.data as string);
 
@@ -35,7 +35,7 @@ export function localBackend(): Backend {
   return {
     kind: 'local',
     uid,
-    memory: sessionStorage,
+    memory: options.memory ?? sessionStorage,
     now: () => Date.now(),
     get: async (path) => read(path),
     set: async (path, value) => write(path, value),

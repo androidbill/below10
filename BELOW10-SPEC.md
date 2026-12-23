@@ -47,8 +47,14 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 **(proposed)**
 - Turns have a 30-second timer. If it runs out, the game draws from the deck and throws the highest card. It never declares for you.
 - A player who drops can rejoin the same seat.
-- No computer players, ads or house rules in version 1.
-- Playing needs an internet connection.
+- No ads or house rules in version 1.
+- Playing online needs an internet connection.
+
+**Solo play against bots** (added after the first release)
+- 1 to 5 bots at Easy, Medium or Hard, for a match or a single round.
+- No turn timer. The game is saved on the device and works offline.
+- Easy throws its highest card and declares as soon as it can. Medium throws its biggest set, takes useful pile cards and declares at 6 or less. Hard also watches what others pick up and declares only when it is unlikely to be caught.
+- Bots see only what a person in their seat would see.
 
 ## 3. Screens
 | Screen | Contents |

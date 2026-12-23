@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { type Backend, createBackend } from '../net/backend';
 import { createRoom, joinRoom, paths } from '../net/room';
+import { SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
+import { BotSetup } from './BotSetup';
 import { Menu } from './Menu';
 import { RoomView } from './RoomView';
 
 export function App() {
+  const [solo] = useState(soloBackend);
+  const [playingSolo, setPlayingSolo] = useState(() => localStorage.getItem('b10-solo') !== null);
   const [backend, setBackend] = useState<Backend | null>(null);
   const [room, setRoom] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -45,6 +49,23 @@ export function App() {
     setCode('');
   };
 
+  const startSolo: Parameters<typeof BotSetup>[0]['onStart'] = async (level, bots, format) => {
+    await createSolo(solo, name.trim() || 'You', level, bots, format);
+    localStorage.setItem('b10-solo', '1');
+    setPlayingSolo(true);
+  };
+  const leaveSolo = async () => {
+    localStorage.removeItem('b10-solo');
+    setPlayingSolo(false);
+    await clearSolo(solo);
+  };
+
+  // A saved bot game reopens where it stopped, even with no connection.
+  useEffect(() => {
+    if (playingSolo) void hasSoloGame(solo).then((found) => { if (!found) setPlayingSolo(false); });
+  }, [solo, playingSolo]);
+
+  if (playingSolo) return <RoomView key="solo" backend={solo} code={SOLO_CODE} onExit={leaveSolo} />;
   if (backend && room) return <RoomView key={room} backend={backend} code={room} onExit={leave} />;
 
   return (
@@ -61,6 +82,7 @@ export function App() {
         <input aria-label="Room code" placeholder="CODE" value={code} maxLength={5} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button disabled={!backend || busy || code.length !== 5} onClick={() => enter(async (b, who) => { await joinRoom(b, code, who); return code; })}>Join room</button>
       </div>
+      <BotSetup onStart={startSolo} />
       {error && <p className="error" role="alert">{error}</p>}
       {backend?.kind === 'local' && <p className="note">Test mode: rooms work only between tabs of this browser.</p>}
     </main>
