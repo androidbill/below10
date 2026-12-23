@@ -1,24 +1,34 @@
 import { useEffect, useState } from 'react';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../game/engine';
 import type { Backend } from '../net/backend';
-import { paths } from '../net/room';
+import { paths, voteAgain } from '../net/room';
 import { Menu } from './Menu';
 import { Results } from './Results';
 import { Table } from './Table';
+import { useGameSounds } from './useGameSounds';
 import { useRoom } from './useRoom';
 
 export function RoomView({ backend, code, onExit }: { backend: Backend; code: string; onExit: () => void }) {
   const { hostId, isHost, meta, seats, online, game, hand, host } = useRoom(backend, code);
   const me = backend.uid;
+  useGameSounds(game);
 
-  const leave = () => {
-    const question = meta?.bots ? 'End this game?' : isHost ? 'You are the host. Leaving ends this game for everyone. Leave?' : 'Leave this game?';
-    if (!confirm(question)) return;
-    if (meta?.status === 'lobby') void backend.set(`${paths(code).players}/${me}`, null);
+  /** Back to the main menu. A host leaving ends the game for everyone. */
+  const exit = () => {
+    if (!meta?.bots) {
+      if (isHost && meta) void backend.set(paths(code).meta, JSON.stringify({ ...meta, status: 'ended' }));
+      // Giving up the seat stops the others waiting for this player.
+      else if (meta?.status === 'lobby' || game?.status === 'matchOver') void backend.set(`${paths(code).players}/${me}`, null);
+    }
     onExit();
   };
 
-  const hostAway = hostId !== null && !isHost && !online[hostId];
+  const leave = () => {
+    const question = meta?.bots ? 'End this game?' : isHost ? 'You are the host. Leaving ends this game for everyone. Leave?' : 'Leave this game?';
+    if (confirm(question)) exit();
+  };
+
+  const hostAway = hostId !== null && !isHost && !online[hostId] && meta?.status !== 'ended';
 
   return (
     <main className="room">
@@ -26,6 +36,10 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
       {hostAway && <p className="banner" role="status">The host is away. The game is paused.</p>}
       {!meta ? (
         <p className="center">Connecting…</p>
+      ) : meta.status === 'ended' && !isHost ? (
+        <Over text="The host ended the game." onMenu={onExit} />
+      ) : game?.status === 'playing' && !game.players.some((p) => p.id === me) ? (
+        <Over text="A new game started without you." onMenu={exit} />
       ) : meta.bots && !game ? (
         <p className="center">Dealing…</p>
       ) : meta.status === 'lobby' || !game ? (
@@ -43,9 +57,26 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
       ) : game.status === 'playing' ? (
         <Table backend={backend} code={code} game={game} hand={hand} online={online} />
       ) : (
-        <Results key={game.version} game={game} me={me} isHost={isHost} onNext={() => host.current?.nextRound()} onRematch={() => host.current?.rematch()} />
+        <Results key={game.version} game={game} me={me} isHost={isHost}
+          solo={!!meta.bots}
+          seats={seats}
+          online={online}
+          onNext={() => host.current?.nextRound()}
+          onVote={() => void voteAgain(backend, code, game.version)}
+          onRematch={() => host.current?.rematch()}
+          onMenu={exit}
+        />
       )}
     </main>
+  );
+}
+
+function Over({ text, onMenu }: { text: string; onMenu: () => void }) {
+  return (
+    <section className="lobby">
+      <p>{text}</p>
+      <button className="primary" onClick={onMenu}>Main menu</button>
+    </section>
   );
 }
 

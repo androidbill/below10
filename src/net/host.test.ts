@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Backend } from './backend';
 import { runHost } from './host';
-import { type HandState, type PublicState, TURN_MS, createRoom, joinRoom, paths } from './room';
+import { SOLO_CODE, createSolo } from './solo';
+import { type HandState, type PublicState, TURN_MS, createRoom, joinRoom, paths, voteAgain } from './room';
 
 function memoryBackends() {
   const data = new Map<string, string>();
@@ -71,6 +72,65 @@ describe('host', () => {
     pub = read<PublicState>(p.public);
     expect(pub.turnId).not.toBe(first);
     expect(read<HandState>(`${p.hands}/${first}`).cards.length).toBeLessThanOrEqual(7);
+    host.stop();
+  });
+
+  it('keeps you at the table when you replay a bot game', async () => {
+    vi.useFakeTimers();
+    const store = new Map<string, string>();
+    const memory = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } as unknown as Storage;
+    const { data, make } = memoryBackends();
+    const you = { ...make('you'), memory };
+    await createSolo(you, 'Ana', 'medium', 2, 'single');
+    const p = paths(SOLO_CODE);
+    const table = () => JSON.parse(data.get(p.public)!) as PublicState;
+    const host = await runHost(you, SOLO_CODE);
+    await vi.advanceTimersByTimeAsync(0);
+    // Draw and throw the highest card until the round is over.
+    for (let i = 0; i < 400 && table().status === 'playing'; i++) {
+      const now = table();
+      if (now.turnId === 'you') {
+        const hand = JSON.parse(data.get(`${p.hands}/you`)!) as HandState;
+        const card = hand.cards.filter((c) => c !== hand.drawnFromPile).sort((a, b) => (b % 13) - (a % 13))[0];
+        const action = now.phase === 'draw' ? { type: 'draw', from: 'deck' } : { type: 'throw', cards: [card] };
+        await you.set(`${p.actions}/you`, JSON.stringify({ v: now.version, nonce: i, action }));
+      }
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(table().status).toBe('matchOver');
+    host.rematch();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(table().status).toBe('playing');
+    expect(table().players.map((x) => x.id)).toContain('you');
+    expect(table().players).toHaveLength(3);
+    host.stop();
+  });
+
+  it('deals again once everyone has asked, not before', async () => {
+    vi.useFakeTimers();
+    const { data, make } = memoryBackends();
+    const [ana, ben, cy] = [make('ana'), make('ben'), make('cy')];
+    const code = await createRoom(ana, 'Ana');
+    await joinRoom(ben, code, 'Ben');
+    await joinRoom(cy, code, 'Cy');
+    const p = paths(code);
+    const table = () => JSON.parse(data.get(p.public)!) as PublicState;
+    const host = await runHost(ana, code);
+    host.setFormat('single');
+    await vi.advanceTimersByTimeAsync(0);
+    host.start();
+    // Nobody acts, so the clock plays the round out.
+    for (let i = 0; i < 40 && table()?.status !== 'matchOver'; i++) await vi.advanceTimersByTimeAsync(TURN_MS + 1000);
+    const finished = table().version;
+
+    await voteAgain(ana, code, finished);
+    await voteAgain(ben, code, finished);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(table().status).toBe('matchOver');
+    await voteAgain(cy, code, finished);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(table().status).toBe('playing');
+    expect(table().players).toHaveLength(3);
     host.stop();
   });
 });

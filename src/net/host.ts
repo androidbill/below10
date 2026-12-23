@@ -1,11 +1,12 @@
 import { botView, chooseAction } from '../game/bot';
 import { type Format, type Game, apply, autoPlay, currentPlayer, newGame, nextRound } from '../game/engine';
 import type { Backend } from './backend';
-import { type Meta, type Request, TURN_MS, paths, publicState, seatsFrom } from './room';
+import { type Meta, type Request, TURN_MS, paths, publicState, rematchVotes, seatsFrom } from './room';
 
 export interface Host {
   start(): void;
   nextRound(): void;
+  /** Starts again now with the bots and whoever has asked to play again. */
   rematch(): void;
   setFormat(format: Format): void;
   stop(): void;
@@ -45,18 +46,27 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     publish();
   };
 
-  const begin = () => {
-    if (seats.length < 2) return;
+  const begin = (table = seats) => {
+    if (table.length < 2) return;
     const version = state?.game.version ?? 0;
     meta = { ...meta, status: 'started' };
     void backend.set(p.meta, JSON.stringify(meta));
-    commit(newGame(seats, meta.format, Math.random, version), true);
+    commit(newGame(table, meta.format, Math.random, version), true);
+  };
+
+  const rematch = () => {
+    if (state?.game.status !== 'matchOver') return;
+    const { version } = state.game;
+    // Against bots there is no vote, so everyone at the table carries on.
+    begin(meta.bots ? seats : seats.filter((s) => s.bot || s.again === version));
   };
 
   const stopSeats = backend.watchChildren(p.players, (c) => {
     seats = seatsFrom(c);
     // A bot game has no lobby to wait in.
     if (meta.bots && !state) begin();
+    // Once everyone still seated wants another game, deal it.
+    if (!meta.bots && state?.game.status === 'matchOver' && rematchVotes(seats, state.game.version).everyone) rematch();
   });
   const stopActions = backend.watchChildren(p.actions, (requests) => {
     for (const [playerId, json] of Object.entries(requests)) {
@@ -89,8 +99,8 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   if (state) commit(state.game, true);
 
   return {
-    start: begin,
-    rematch: begin,
+    start: () => begin(),
+    rematch,
     nextRound: () => { if (state?.game.status === 'roundOver') commit(nextRound(state.game), true); },
     setFormat: (format) => {
       meta = { ...meta, format };

@@ -94,6 +94,13 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .about img { border-radius: 22px; border: 2px solid var(--line); }
 .about p { margin: 0; }
 
+.again { display: flex; flex-direction: column; gap: 8px; }
+.votes li { display: flex; justify-content: space-between; gap: 8px; }
+.votes li span { color: var(--muted); }
+.votes li.yes span { color: var(--accent); font-weight: 700; }
+
+.version { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 1px); left: 50%; transform: translateX(-50%); z-index: 50; font-size: 0.65rem; line-height: 1; color: var(--muted); pointer-events: none; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

@@ -1,15 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { total } from '../game/cards';
 import { PENALTY } from '../game/engine';
-import type { PublicState } from '../net/room';
+import { type PublicState, type Seat, rematchVotes } from '../net/room';
 import { CardView } from './CardView';
 import { calm } from './motion';
+import { play } from './sounds';
 
 const SPLASH_MS = 1300;
 const HAND_MS = 750;
 
-export function Results({ game, me, isHost, onNext, onRematch }: {
-  game: PublicState; me: string; isHost: boolean; onNext: () => void; onRematch: () => void;
+export function Results({ game, me, isHost, solo, seats, online, onNext, onVote, onRematch, onMenu }: {
+  game: PublicState;
+  me: string;
+  isHost: boolean;
+  solo: boolean;
+  seats: (Seat & { id: string })[];
+  online: Record<string, string>;
+  onNext: () => void;
+  onVote: () => void;
+  onRematch: () => void;
+  onMenu: () => void;
 }) {
   const result = game.result!;
   const name = (id: string) => (id === me ? 'You' : game.players.find((p) => p.id === id)?.name ?? '?');
@@ -27,6 +37,19 @@ export function Results({ game, me, isHost, onNext, onRematch }: {
     const id = setTimeout(() => setShown((n) => n + 1), shown < 0 ? SPLASH_MS : HAND_MS);
     return () => clearTimeout(id);
   }, [shown, done]);
+
+  const heard = useRef({ declare: false, end: false });
+  useEffect(() => {
+    if (result.declarer !== null && !heard.current.declare) {
+      heard.current.declare = true;
+      play('declare');
+    }
+    if (done && !heard.current.end) {
+      heard.current.end = true;
+      // With motion turned off both arrive together, so let the declare finish first.
+      play(over ? 'win' : 'roundOver', calm() ? 0.7 : 0);
+    }
+  }, [done, over, result.declarer]);
 
   const declared = result.declarer === null ? 0 : total(result.hands[result.declarer]);
   const tag = (id: string) => {
@@ -90,11 +113,55 @@ export function Results({ game, me, isHost, onNext, onRematch }: {
       </ul>
       {!done ? (
         <button className="quiet" onClick={() => setShown(order.length)}>Skip</button>
+      ) : over ? (
+        <div className="again">
+          {solo ? (
+            <button className="primary" onClick={onRematch}>Play again</button>
+          ) : (
+            <PlayAgain me={me} isHost={isHost} votes={rematchVotes(seats, game.version)} online={online} onVote={onVote} onStart={onRematch} />
+          )}
+          <button onClick={onMenu}>{isHost ? 'End game · Main menu' : 'Main menu'}</button>
+        </div>
       ) : isHost ? (
-        <button className="primary" onClick={over ? onRematch : onNext}>{over ? 'Play again' : 'Next round'}</button>
+        <button className="primary" onClick={onNext}>Next round</button>
       ) : (
         <p className="center">Waiting for the host…</p>
       )}
     </section>
+  );
+}
+
+function PlayAgain({ me, isHost, votes, online, onVote, onStart }: {
+  me: string;
+  isHost: boolean;
+  votes: ReturnType<typeof rematchVotes<Seat & { id: string }>>;
+  online: Record<string, string>;
+  onVote: () => void;
+  onStart: () => void;
+}) {
+  const { people, ready } = votes;
+  const voted = ready.some((s) => s.id === me);
+  if (people.length < 2) return <p className="center">Everyone else has left.</p>;
+  return (
+    <>
+      <ul className="votes" aria-live="polite">
+        {people.map((s) => {
+          const yes = ready.includes(s);
+          const you = s.id === me;
+          return (
+            <li key={s.id} className={yes ? 'yes' : ''}>
+              {you ? 'You' : s.name}
+              <span>{yes ? (you ? 'want to play again' : 'wants to play again') : online[s.id] ? 'not yet' : 'away'}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <button className="primary" disabled={voted} onClick={onVote}>
+        {voted ? 'Waiting for the others' : 'Play again'} · {ready.length}/{people.length}
+      </button>
+      {isHost && voted && ready.length >= 2 && ready.length < people.length && (
+        <button onClick={onStart}>Start now with {ready.length}</button>
+      )}
+    </>
   );
 }

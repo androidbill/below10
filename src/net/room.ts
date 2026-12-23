@@ -1,14 +1,15 @@
 import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
-import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MAX_PLAYERS, currentPlayer } from '../game/engine';
+import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MAX_PLAYERS, MIN_PLAYERS, currentPlayer } from '../game/engine';
 import type { Backend } from './backend';
 
 export const TURN_MS = 30_000;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /** `bots` is set for a solo game against the computer. */
-export interface Meta { status: 'lobby' | 'started'; format: Format; bots?: Level }
-export interface Seat { name: string; joinedAt: number; bot?: boolean }
+export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level }
+/** `again` is the version of the finished game this player wants to replay. */
+export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */
 export interface PublicState {
   version: number;
@@ -77,6 +78,19 @@ export function seatsFrom(children: Record<string, string>) {
     .slice(0, MAX_PLAYERS);
 }
 
+/** Who at the table has asked to play the finished game again. Bots are always willing, so aren't counted. */
+export function rematchVotes<T extends Seat & { id: string }>(seats: T[], version: number) {
+  const people = seats.filter((s) => !s.bot);
+  const ready = people.filter((s) => s.again === version);
+  return { people, ready, everyone: ready.length === people.length && seats.length >= MIN_PLAYERS };
+}
+
+export async function voteAgain(backend: Backend, code: string, version: number) {
+  const path = `${paths(code).players}/${backend.uid}`;
+  const seat = await backend.get(path);
+  if (seat) await backend.set(path, JSON.stringify({ ...(JSON.parse(seat) as Seat), again: version }));
+}
+
 async function takeSeat(backend: Backend, code: string, name: string) {
   const seat: Seat = { name, joinedAt: backend.now() };
   await backend.set(`${paths(code).players}/${backend.uid}`, JSON.stringify(seat));
@@ -100,7 +114,9 @@ export async function joinRoom(backend: Backend, code: string, name: string): Pr
   const metaJson = await backend.get(p.meta);
   if (!metaJson) throw new Error('No room with that code.');
   if (await backend.get(`${p.players}/${backend.uid}`)) return;
-  if ((JSON.parse(metaJson) as Meta).status !== 'lobby') throw new Error('That game has already started.');
+  const { status } = JSON.parse(metaJson) as Meta;
+  if (status === 'ended') throw new Error('That game has ended.');
+  if (status !== 'lobby') throw new Error('That game has already started.');
   const taken = await new Promise<number>((resolve) => {
     let done = false;
     const stop = backend.watchChildren(p.players, (c) => {

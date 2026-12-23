@@ -16,6 +16,8 @@ export function localBackend(options: { prefix?: string; uid?: string; memory?: 
   const channel = new BroadcastChannel(PREFIX);
   const emit = (path: string) => listeners.forEach((l) => l(path));
   channel.onmessage = (e) => emit(e.data as string);
+  // The message can arrive before the data does, so listen for the data landing too.
+  addEventListener('storage', (e) => { if (e.key?.startsWith(PREFIX)) emit(e.key.slice(PREFIX.length)); });
 
   const read = (path: string) => localStorage.getItem(PREFIX + path);
   const write = (path: string, value: string | null) => {

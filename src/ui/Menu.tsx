@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DECLARE_MAX, PENALTY, SCORE_LIMIT, TURNS_EACH } from '../game/engine';
 import { APP_NAME, APP_VERSION, install, isApple, isInstalled, refresh, shareApp } from './device';
+import { play, setSoundOn, soundOn } from './sounds';
 import { THEMES, type ThemeId, applyTheme, savedTheme } from './theme';
 
 type Panel = 'menu' | 'themes' | 'rules' | 'about' | 'install' | null;
@@ -10,6 +11,8 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
   const [theme, setTheme] = useState<ThemeId>(savedTheme);
   const choose = (id: ThemeId) => { applyTheme(id); setTheme(id); };
   const [shareNote, setShareNote] = useState('');
+  const [sound, setSound] = useState(soundOn);
+  const toggleSound = () => { setSoundOn(!sound); setSound(!sound); if (!sound) play('play'); };
   const share = async () => {
     const outcome = await shareApp();
     setShareNote(outcome === 'copied' ? 'Link copied' : outcome === 'failed' ? "Couldn't share. Copy the address instead." : '');
@@ -26,6 +29,7 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <h2>Menu</h2>
                 <button onClick={() => setPanel('themes')}>Themes</button>
                 <button onClick={() => setPanel('rules')}>How to play</button>
+                <button onClick={toggleSound} aria-pressed={sound}>Sound: {sound ? 'On' : 'Off'}</button>
                 {!isInstalled() && <button onClick={async () => { if (!(await install())) setPanel('install'); else setPanel(null); }}>Install app</button>}
                 <button onClick={share}>Share</button>
                 {shareNote && <p className="small center" role="status">{shareNote}</p>}

@@ -93,7 +93,10 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - **(proposed)** TypeScript, React and Vite.
 - Web app manifest (name "Below 10", icons, standalone display) and a service worker that caches the app files.
 - Installable. It checks for a newer version on opening and while in use, and updates itself.
-- Menu: Themes, How to play, Install app, Share, Refresh, About.
+- Menu: Themes, How to play, Sound on/off, Install app, Share, Refresh, About.
+- The version number is always shown, small, at the top of the screen.
+- Sounds for the deal, a throw, a pair or three of a kind, a declare, the end of a round and the end of a game.
+- When a game ends, players vote to play again (shown as names and a count) or return to the main menu. The host can start with those who are ready. If the host leaves, the game ends.
 - Phone-first, portrait layout that also works on desktop.
 - Game rules kept separate from the screens and covered by tests, so dealing can later move to a server.
 - Readable suits and ranks, large tap targets, keyboard support.
