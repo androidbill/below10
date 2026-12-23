@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { DECLARE_MAX, PENALTY, SCORE_LIMIT, TURNS_EACH } from '../game/engine';
+import { APP_NAME, APP_VERSION, install, isApple, isInstalled, refresh, shareApp } from './device';
 import { THEMES, type ThemeId, applyTheme, savedTheme } from './theme';
 
-type Panel = 'menu' | 'themes' | 'rules' | null;
+type Panel = 'menu' | 'themes' | 'rules' | 'about' | 'install' | null;
 
 export function Menu({ onLeave }: { onLeave?: () => void }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [theme, setTheme] = useState<ThemeId>(savedTheme);
   const choose = (id: ThemeId) => { applyTheme(id); setTheme(id); };
+  const [shareNote, setShareNote] = useState('');
+  const share = async () => {
+    const outcome = await shareApp();
+    setShareNote(outcome === 'copied' ? 'Link copied' : outcome === 'failed' ? "Couldn't share. Copy the address instead." : '');
+  };
 
   return (
     <>
-      <button className="burger" aria-label="Menu" onClick={() => setPanel('menu')}><span /><span /><span /></button>
+      <button className="burger" aria-label="Menu" onClick={() => { setShareNote(''); setPanel('menu'); }}><span /><span /><span /></button>
       {panel && (
         <div className="scrim" onClick={() => setPanel(null)}>
           <div className="sheet" role="dialog" onClick={(e) => e.stopPropagation()}>
@@ -20,6 +26,11 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <h2>Menu</h2>
                 <button onClick={() => setPanel('themes')}>Themes</button>
                 <button onClick={() => setPanel('rules')}>How to play</button>
+                {!isInstalled() && <button onClick={async () => { if (!(await install())) setPanel('install'); else setPanel(null); }}>Install app</button>}
+                <button onClick={share}>Share</button>
+                {shareNote && <p className="small center" role="status">{shareNote}</p>}
+                <button onClick={() => void refresh()}>Refresh</button>
+                <button onClick={() => setPanel('about')}>About</button>
                 {onLeave && <button onClick={() => { setPanel(null); onLeave(); }}>Leave game</button>}
               </>
             )}
@@ -41,6 +52,24 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <p><b>Your turn:</b> take the top card of the deck or the discard pile, then throw one card, or several of the same rank. You can't throw back the single card you just took from the pile.</p>
                 <p><b>Declare:</b> with {DECLARE_MAX} or less, you may declare before drawing. If anyone ties or beats you, you add {PENALTY} penalty points.</p>
                 <p><b>Scoring:</b> after each round everyone adds their hand total. Over {SCORE_LIMIT} and you're out. If nobody declares in {TURNS_EACH} turns each, the lowest hand wins the round.</p>
+              </div>
+            )}
+            {panel === 'install' && (
+              <div className="rules">
+                <h2>Install {APP_NAME}</h2>
+                {isApple() ? (
+                  <p>In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</p>
+                ) : (
+                  <p>Open your browser's menu (<b>⋮</b>), then choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
+                )}
+              </div>
+            )}
+            {panel === 'about' && (
+              <div className="about">
+                <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="96" height="96" />
+                <h2>{APP_NAME}</h2>
+                <p className="small">Version {APP_VERSION}</p>
+                <p>Created by: Bill Parsons</p>
               </div>
             )}
             <button className="quiet" onClick={() => setPanel(null)}>Close</button>

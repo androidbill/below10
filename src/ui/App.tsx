@@ -21,7 +21,7 @@ export function App() {
       const last = b.memory.getItem('b10-room');
       if (last && (await b.get(`${paths(last).players}/${b.uid}`))) setRoom(last);
       setBackend(b);
-    }).catch((e: Error) => setError(e.message));
+    }).catch((e: Error) => setError(navigator.onLine ? e.message : 'No connection. You can still play vs bots.'));
   }, []);
 
   const enter = async (action: (b: Backend, who: string) => Promise<string>) => {

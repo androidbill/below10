@@ -1,10 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
+import './ui/device';
 import { App } from './ui/App';
 import './ui/styles.css';
 import { applyTheme, savedTheme } from './ui/theme';
+import { keepUpToDate } from './ui/updates';
 
 applyTheme(savedTheme());
-registerSW({ immediate: true });
+keepUpToDate();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

@@ -90,6 +90,10 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .stepper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
+.about { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.about img { border-radius: 22px; border: 2px solid var(--line); }
+.about p { margin: 0; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

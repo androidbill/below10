@@ -92,6 +92,8 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 ## 5. PWA basics
 - **(proposed)** TypeScript, React and Vite.
 - Web app manifest (name "Below 10", icons, standalone display) and a service worker that caches the app files.
+- Installable. It checks for a newer version on opening and while in use, and updates itself.
+- Menu: Themes, How to play, Install app, Share, Refresh, About.
 - Phone-first, portrait layout that also works on desktop.
 - Game rules kept separate from the screens and covered by tests, so dealing can later move to a server.
 - Readable suits and ranks, large tap targets, keyboard support.
