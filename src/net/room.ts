@@ -3,9 +3,9 @@ import type { Card } from '../game/cards';
 import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
+import { ROOM_WORDS } from './roomWords';
 
 export const TURN_MS = 30_000;
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /** `bots` is set for a solo game against the computer. */
 export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number }
@@ -101,8 +101,8 @@ async function takeSeat(backend: Backend, code: string, name: string) {
 }
 
 export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, limit = SCORE_LIMIT, random = Math.random): Promise<string> {
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('');
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const code = ROOM_WORDS[Math.floor(random() * ROOM_WORDS.length)];
     const p = paths(code);
     if (await backend.get(p.hostId)) continue;
     await backend.set(p.hostId, backend.uid);
