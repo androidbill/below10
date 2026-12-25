@@ -39,7 +39,9 @@ export interface Request { v: number; nonce: number; action: Action }
 export const paths = (code: string) => {
   const root = `rooms/${code}`;
   return {
+    root,
     hostId: `${root}/hostId`,
+    created: `${root}/created`,
     meta: `${root}/meta`,
     players: `${root}/players`,
     online: `${root}/online`,
@@ -104,8 +106,13 @@ export async function createRoom(backend: Backend, name: string, rules: Rules = 
   for (let attempt = 0; attempt < 40; attempt++) {
     const code = ROOM_WORDS[Math.floor(random() * ROOM_WORDS.length)];
     const p = paths(code);
-    if (await backend.get(p.hostId)) continue;
+    if (await backend.get(p.hostId)) {
+      // The word has been used. The database only lets an old room be cleared away.
+      await backend.set(p.root, null).catch(() => {});
+      if (await backend.get(p.hostId)) continue;
+    }
     await backend.set(p.hostId, backend.uid);
+    await backend.stamp(p.created);
     await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match', rules, limit } satisfies Meta));
     await takeSeat(backend, code, name);
     return code;

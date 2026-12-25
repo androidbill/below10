@@ -55,7 +55,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - Runs: also throw 3 or more in a row of one suit. Ace is low; no wrapping. The highest card lands on top.
 - Flip-flop jokers: 4 jokers (also with 2 decks). One, two, three or four held count -1, +4, -6, +8. A hand never counts below 0. Jokers go together but are not wild.
 
-**Room codes** are everyday five-letter words.
+**Room codes** are everyday five-letter words. A room more than a day old can be cleared by any player of the app, so its word can be used again.
 
 **Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
 

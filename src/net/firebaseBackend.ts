@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
-import { getDatabase, onDisconnect, onValue, ref, remove, get, set } from 'firebase/database';
+import { getDatabase, onDisconnect, onValue, ref, remove, get, serverTimestamp, set } from 'firebase/database';
 import type { Backend } from './backend';
 
 export async function firebaseBackend(): Promise<Backend> {
@@ -27,6 +27,7 @@ export async function firebaseBackend(): Promise<Backend> {
     now: () => Date.now() + offset,
     get: async (path) => (await get(ref(db, path))).val(),
     set: (path, value) => set(ref(db, path), value),
+    stamp: (path) => set(ref(db, path), serverTimestamp()),
     watch: (path, cb) => onValue(ref(db, path), (s) => cb(s.val())),
     watchChildren: (path, cb) => onValue(ref(db, path), (s) => cb(s.val() ?? {})),
     presence: (path) => {

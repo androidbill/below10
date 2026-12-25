@@ -4,6 +4,8 @@ export interface Backend {
   uid: string;
   get(path: string): Promise<string | null>;
   set(path: string, value: string | null): Promise<void>;
+  /** Records the server's time at `path`, for the database rules to read. */
+  stamp(path: string): Promise<void>;
   watch(path: string, cb: (value: string | null) => void): () => void;
   watchChildren(path: string, cb: (children: Record<string, string>) => void): () => void;
   /** Marks `path` while this device is connected. Returns a function that clears it. */

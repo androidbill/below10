@@ -41,6 +41,7 @@ export function localBackend(options: { prefix?: string; uid?: string; memory?: 
     now: () => Date.now(),
     get: async (path) => read(path),
     set: async (path, value) => write(path, value),
+    stamp: async (path) => write(path, String(Date.now())),
     watch: (path, cb) => subscribe((p) => p === path, () => cb(read(path))),
     watchChildren: (path, cb) =>
       subscribe((p) => p.startsWith(path + '/'), () => {

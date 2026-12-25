@@ -21,6 +21,7 @@ function memoryBackends() {
       else data.set(path, value);
       queueMicrotask(() => listeners.forEach((l) => l()));
     },
+    stamp: async (path) => void data.set(path, String(Date.now())),
     watch: () => () => {},
     watchChildren: (path, cb) => {
       let last = '';

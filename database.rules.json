@@ -2,6 +2,12 @@
   "rules": {
     "rooms": {
       "$code": {
+        ".write": "auth != null && data.exists() && !newData.exists() && (!data.child('created').exists() || data.child('created').val() < now - 86400000)",
+        "created": {
+          ".read": "auth != null",
+          ".write": "root.child('rooms/' + $code + '/hostId').val() === auth.uid",
+          ".validate": "newData.val() === now"
+        },
         "hostId": {
           ".read": "auth != null",
           ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
