@@ -4,6 +4,7 @@ import { CLASSIC, type Rules, fullDeck, isSet, isThrow, maxPlayers } from './rul
 export const HAND_SIZE = 7;
 export const DECLARE_MAX = 9;
 export const PENALTY = 20;
+export const ZERO_BONUS = 20;
 export const SCORE_LIMIT = 50;
 export const TURNS_EACH = 12;
 export const MIN_PLAYERS = 2;
@@ -124,6 +125,11 @@ function finishRound(game: Game, declarer: string | null): Game {
 
   const added: Record<string, number> = {};
   for (const id of order) added[id] = totals[id] + (declarerBeaten && id === declarer ? PENALTY : 0);
+
+  if (declarer !== null && !declarerBeaten) {
+    if (game.rules?.freeWin) added[declarer] = 0;
+    if (game.rules?.zeroBonus && totals[declarer] === 0) for (const id of others) added[id] += ZERO_BONUS;
+  }
 
   const players = game.players.map((p) => {
     if (!(p.id in added)) return p;

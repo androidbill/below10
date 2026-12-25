@@ -1,9 +1,17 @@
 import { type Card, JOKERS, isJoker, rankOf, suitOf } from './cards';
 
 /** Optional changes to the classic game, chosen before it starts. */
-export interface Rules { decks: 1 | 2; runs: boolean; jokers: boolean }
+export interface Rules {
+  decks: 1 | 2;
+  runs: boolean;
+  jokers: boolean;
+  /** Whoever declares and wins adds nothing to their score. */
+  freeWin: boolean;
+  /** Declaring at 0 and winning gives everyone else 20 extra points. */
+  zeroBonus: boolean;
+}
 
-export const CLASSIC: Rules = { decks: 1, runs: false, jokers: false };
+export const CLASSIC: Rules = { decks: 1, runs: false, jokers: false, freeWin: false, zeroBonus: false };
 export const RUN_MIN = 3;
 
 export const maxPlayers = (rules: Rules = CLASSIC) => (rules.decks === 2 ? 8 : 6);

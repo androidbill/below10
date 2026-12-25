@@ -129,6 +129,12 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .match-total button { width: 52px; flex: none; }
 .match-total input { width: 76px; flex: none; text-align: center; }
 
+.shout { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; text-align: center; background: rgb(0 0 0 / .72); color: #fff; pointer-events: none; }
+.shout b { font-size: 56px; line-height: 1.1; color: var(--accent); overflow-wrap: anywhere; }
+.shout span { font-size: 44px; font-weight: 800; }
+.shout b, .shout span { animation: turn-over .35s ease-out; }
+.shout ~ .confetti { z-index: 5; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

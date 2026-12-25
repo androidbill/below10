@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { total } from '../game/cards';
-import { PENALTY } from '../game/engine';
+import { PENALTY, ZERO_BONUS } from '../game/engine';
 import { type PublicState, type Seat, rematchVotes } from '../net/room';
 import { CardView } from './CardView';
 import { calm } from './motion';
@@ -8,6 +8,7 @@ import { play } from './sounds';
 
 const SPLASH_MS = 1300;
 const HAND_MS = 750;
+const SHOUT_MS = 2000;
 
 export function Results({ game, me, isHost, solo, seats, online, onNext, onVote, onRematch, onMenu }: {
   game: PublicState;
@@ -51,6 +52,16 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
     }
   }, [done, over, result.declarer]);
 
+  // The winner's name fills the screen for a moment once the hands are shown.
+  const [shouted, setShouted] = useState(false);
+  const shouting = over && done && !shouted && game.winners.length > 0;
+  useEffect(() => {
+    if (!shouting) return;
+    const id = setTimeout(() => setShouted(true), SHOUT_MS);
+    return () => clearTimeout(id);
+  }, [shouting]);
+  const champions = game.winners.map((id) => game.players.find((p) => p.id === id)?.name ?? '?').join(' and ');
+
   const declared = result.declarer === null ? 0 : total(result.hands[result.declarer]);
   const tag = (id: string) => {
     if (id === result.declarer) return 'Declared';
@@ -67,7 +78,13 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
           <span>{result.declarer === null ? 'No turns left.' : `${name(result.declarer)} declared at ${declared}.`}</span>
         </button>
       )}
-      {done && result.winners.includes(me) && !calm() && (
+      {shouting && (
+        <div className="shout" role="alert">
+          <b>{champions}</b>
+          <span>{game.winners.length > 1 ? 'Win !' : 'Wins !'}</span>
+        </div>
+      )}
+      {done && (over || result.winners.includes(me)) && !calm() && (
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 36 }, (_, i) => (
             <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 90}ms`, animationDuration: `${1600 + (i % 5) * 220}ms` }} />
@@ -80,7 +97,9 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
           ? 'Turning over the hands…'
           : result.declarer === null
             ? 'Nobody declared, so the lowest hand wins.'
-            : result.declarerBeaten
+            : game.rules.zeroBonus && !result.declarerBeaten && declared === 0
+              ? `${name(result.declarer)} declared at 0: everyone else gets +${ZERO_BONUS}.`
+              : result.declarerBeaten
               ? `${name(result.declarer)} declared and got caught: +${PENALTY}.`
               : `${name(result.declarer)} declared and ${result.declarer === me ? 'were' : 'was'} lowest.`}
       </p>

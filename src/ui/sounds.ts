@@ -50,6 +50,29 @@ function flick(ctx: AudioContext, at: number, volume = 0.35) {
   source.start(at);
 }
 
+/** A brassy note: two slightly detuned saws through a filter that opens as it starts. */
+function trumpet(ctx: AudioContext, at: number, pitch: number, length: number) {
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(pitch * 2, at);
+  filter.frequency.linearRampToValueAtTime(pitch * 6, at + 0.05);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.16, at + 0.025);
+  gain.gain.setValueAtTime(0.14, at + length * 0.8);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  filter.connect(gain).connect(ctx.destination);
+  for (const detune of [-6, 6]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = pitch;
+    osc.detune.value = detune;
+    osc.connect(filter);
+    osc.start(at);
+    osc.stop(at + length);
+  }
+}
+
 const EFFECTS: Record<Sound, (ctx: AudioContext, at: number) => void> = {
   deal: (ctx, at) => { for (let i = 0; i < 7; i++) flick(ctx, at + i * 0.09); },
   play: (ctx, at) => { flick(ctx, at, 0.5); tone(ctx, at, 180, 0.09, 0.12, 'sine'); },
@@ -57,9 +80,10 @@ const EFFECTS: Record<Sound, (ctx: AudioContext, at: number) => void> = {
   triple: (ctx, at) => { [0, 0.08, 0.16].forEach((d) => flick(ctx, at + d)); [660, 880, 1175].forEach((f, i) => tone(ctx, at + 0.18 + i * 0.11, f, 0.22)); },
   declare: (ctx, at) => { tone(ctx, at, 392, 0.18, 0.16, 'square'); tone(ctx, at + 0.16, 587, 0.45, 0.16, 'square'); },
   roundOver: (ctx, at) => { [784, 659, 523].forEach((f, i) => tone(ctx, at + i * 0.15, f, 0.3)); },
+  // A trumpet call: da-da-da daaa, da-daaaaa.
   win: (ctx, at) => {
-    [523, 659, 784, 1047].forEach((f, i) => tone(ctx, at + i * 0.13, f, 0.25));
-    [523, 659, 784, 1047].forEach((f) => tone(ctx, at + 0.58, f, 0.9, 0.09));
+    const call: [number, number, number][] = [[0, 523, 0.13], [0.15, 523, 0.13], [0.3, 523, 0.13], [0.46, 784, 0.45], [0.95, 659, 0.16], [1.13, 784, 0.85]];
+    call.forEach(([start, pitch, length]) => trumpet(ctx, at + start, pitch, length));
   },
 };
 

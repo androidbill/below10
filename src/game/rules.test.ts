@@ -67,11 +67,31 @@ describe('two decks', () => {
   });
 });
 
+describe('scoring settings', () => {
+  const declare = (rules: Rules, a: number[], b: number[]) => {
+    let g = newGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], 'match', () => 0, 0, rules);
+    g = { ...g, round: { ...g.round, order: ['a', 'b'], turn: 0, hands: { a, b } } };
+    return apply(g, 'a', { type: 'declare' }).result!.added;
+  };
+  it('can let a winning declarer score nothing', () => {
+    expect(declare(CLASSIC, [card(3)], [card(9)])).toEqual({ a: 3, b: 9 });
+    expect(declare({ ...CLASSIC, freeWin: true }, [card(3)], [card(9)])).toEqual({ a: 0, b: 9 });
+    // Caught out, so the penalty still applies.
+    expect(declare({ ...CLASSIC, freeWin: true }, [card(9)], [card(3)])).toEqual({ a: 29, b: 3 });
+  });
+  it('can punish everyone else for a winning declare at 0', () => {
+    const on = { ...CLASSIC, zeroBonus: true };
+    expect(declare(on, [], [card(9)])).toEqual({ a: 0, b: 29 });
+    expect(declare(on, [card(1)], [card(9)])).toEqual({ a: 1, b: 9 });
+    expect(declare(on, [], [])).toEqual({ a: 20, b: 0 });
+  });
+});
+
 describe('every combination', () => {
   it('plays to a winner with bots, keeping every card', () => {
     const levels: Level[] = ['easy', 'medium', 'hard'];
     for (const decks of [1, 2] as const) for (const runs of [false, true]) for (const jokers of [false, true]) {
-      const rules: Rules = { decks, runs, jokers };
+      const rules: Rules = { ...CLASSIC, decks, runs, jokers, freeWin: runs, zeroBonus: jokers };
       const all = fullDeck(rules).join();
       for (const count of [2, maxPlayers(rules)]) {
         const seats = Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: `${i}` }));

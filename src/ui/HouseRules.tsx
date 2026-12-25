@@ -20,6 +20,8 @@ function Example({ cards, children }: { cards: Card[]; children: ReactNode }) {
 }
 
 const HELP = {
+  freeWin: <p>If you declare and nobody ties or beats you, nothing is added to your score. Off, you add your hand total as usual.</p>,
+  zeroBonus: <p>Declare at 0 and win, and everyone else gets 20 points on top of their hand. A hand reaches 0 by being empty, or with jokers.</p>,
   decks: (
     <>
       <p>One deck has 52 cards, for 2 to 6 players.</p>
@@ -82,6 +84,8 @@ export function HouseRules({ rules, onChange, players = 0 }: {
         [[1, '1', players > 6], [2, '2']] as [Rules['decks'], string, boolean?][], (decks) => set({ decks }))}
       {row('runs', 'Runs', '3+ in a row, same suit', rules.runs, [[false, 'Off'], [true, 'On']], (runs) => set({ runs }))}
       {row('jokers', 'Flip-flop jokers', 'odd lowers · even raises', rules.jokers, [[false, 'Off'], [true, 'On']], (jokers) => set({ jokers }))}
+      {row('freeWin', 'Winner scores 0', 'declare and win: no points', rules.freeWin, [[false, 'Off'], [true, 'On']], (freeWin) => set({ freeWin }))}
+      {row('zeroBonus', 'Zero declare', 'declare at 0: others +20', rules.zeroBonus, [[false, 'Off'], [true, 'On']], (zeroBonus) => set({ zeroBonus }))}
     </section>
   );
 }
