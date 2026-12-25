@@ -3,12 +3,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+// Written by `npm run bump` before each publish.
+const version = readFileSync(new URL('./VERSION', import.meta.url), 'utf8').trim();
 
 export default defineConfig({
   base: './',
-  // Every publish gets its own number, so you can tell which one a phone is running.
-  define: { __APP_VERSION__: JSON.stringify(process.env.GITHUB_RUN_NUMBER ? version.replace(/\d+$/, process.env.GITHUB_RUN_NUMBER) : version) },
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({

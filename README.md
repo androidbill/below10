@@ -40,3 +40,7 @@ node --env-file=.env.local scripts/check-rules.mjs
 - `src/game` — rules, with tests
 - `src/net` — rooms, host dealing, test-mode and Firebase storage
 - `src/ui` — screens and themes
+
+## Versions
+
+Versions are `year.month.day.number`, kept in `VERSION`. Run `npm run bump` before every publish: it adds 1, and starts again at 01 on a new day.
