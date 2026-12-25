@@ -73,12 +73,43 @@ function trumpet(ctx: AudioContext, at: number, pitch: number, length: number) {
   }
 }
 
+/** A breathy, pure note with a little vibrato. */
+function flute(ctx: AudioContext, at: number, pitch: number, length: number) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(0.5, at + 0.06);
+  gain.gain.setValueAtTime(0.45, at + length * 0.8);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  gain.connect(ctx.destination);
+  const vibrato = ctx.createOscillator();
+  vibrato.frequency.value = 5.5;
+  const depth = ctx.createGain();
+  depth.gain.value = pitch * 0.012;
+  vibrato.connect(depth);
+  vibrato.start(at);
+  vibrato.stop(at + length);
+  // The note itself and a quieter octave above it.
+  for (const [multiple, level] of [[1, 1], [2, 0.18]]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = pitch * multiple;
+    depth.connect(osc.frequency);
+    const part = ctx.createGain();
+    part.gain.value = level;
+    osc.connect(part).connect(gain);
+    osc.start(at);
+    osc.stop(at + length);
+  }
+  // A puff of air as the note starts.
+  flick(ctx, at, 0.12);
+}
+
 const EFFECTS: Record<Sound, (ctx: AudioContext, at: number) => void> = {
   deal: (ctx, at) => { for (let i = 0; i < 7; i++) flick(ctx, at + i * 0.09); },
   play: (ctx, at) => { flick(ctx, at, 0.5); tone(ctx, at, 180, 0.09, 0.12, 'sine'); },
   pair: (ctx, at) => { flick(ctx, at); flick(ctx, at + 0.09); tone(ctx, at + 0.1, 660, 0.14); tone(ctx, at + 0.22, 880, 0.2); },
   triple: (ctx, at) => { [0, 0.08, 0.16].forEach((d) => flick(ctx, at + d)); [660, 880, 1175].forEach((f, i) => tone(ctx, at + 0.18 + i * 0.11, f, 0.22)); },
-  declare: (ctx, at) => { tone(ctx, at, 392, 0.18, 0.16, 'square'); tone(ctx, at + 0.16, 587, 0.45, 0.16, 'square'); },
+  declare: (ctx, at) => { flute(ctx, at, 784, 0.22); flute(ctx, at + 0.2, 988, 0.22); flute(ctx, at + 0.4, 1175, 1.1); },
   roundOver: (ctx, at) => { [784, 659, 523].forEach((f, i) => tone(ctx, at + i * 0.15, f, 0.3)); },
   // A trumpet call: da-da-da daaa, da-daaaaa.
   win: (ctx, at) => {

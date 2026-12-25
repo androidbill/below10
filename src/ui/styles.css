@@ -149,6 +149,8 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .shout b, .shout span { animation: turn-over .35s ease-out; }
 .shout ~ .confetti { z-index: 5; }
 
+.splash { padding: 16px; text-align: center; overflow-wrap: anywhere; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }
@@ -163,7 +165,7 @@ button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; 
 .dots i:nth-child(3) { animation-delay: .3s; }
 
 .splash { position: fixed; inset: 0; z-index: 2; border: 0; border-radius: 0; background: rgb(0 0 0 / .8); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-.splash b { font-size: min(18vw, 84px); color: var(--accent); animation: slap .45s cubic-bezier(.2, 1.6, .4, 1); }
+.splash b { font-size: min(14vw, 68px); line-height: 1.15; color: #ffd166; animation: slap .45s cubic-bezier(.2, 1.6, .4, 1); }
 .results li { transition: box-shadow .3s; }
 .results li.won { box-shadow: 0 0 0 3px var(--accent); }
 .tag-pill { margin-left: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; font-size: 11px; text-transform: uppercase; }

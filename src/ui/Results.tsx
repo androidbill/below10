@@ -7,6 +7,8 @@ import { calm } from './motion';
 import { play } from './sounds';
 
 const SPLASH_MS = 1300;
+/** Long enough to read the name and hear the flute out. */
+const DECLARE_MS = 2200;
 const HAND_MS = 750;
 const SHOUT_MS = 2000;
 
@@ -31,13 +33,15 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
   const order = game.players.map((p) => p.id).filter((id) => result.hands[id]);
   order.sort((a, b) => Number(b === result.declarer) - Number(a === result.declarer));
   // -1 is the splash, then the number of hands showing.
-  const [shown, setShown] = useState(() => (calm() ? order.length : -1));
+  const [shown, setShown] = useState(() => (calm() && result.declarer === null ? order.length : -1));
+  const declarer = game.players.find((p) => p.id === result.declarer)?.name ?? '?';
   const done = shown >= order.length;
   useEffect(() => {
     if (done) return;
-    const id = setTimeout(() => setShown((n) => n + 1), shown < 0 ? SPLASH_MS : HAND_MS);
+    const wait = shown >= 0 ? HAND_MS : result.declarer === null ? SPLASH_MS : DECLARE_MS;
+    const id = setTimeout(() => setShown((n) => (calm() ? order.length : n + 1)), wait);
     return () => clearTimeout(id);
-  }, [shown, done]);
+  }, [shown, done, order.length, result.declarer]);
 
   const heard = useRef({ declare: false, end: false });
   useEffect(() => {
@@ -74,8 +78,8 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
     <section className="results">
       {shown < 0 && (
         <button className="splash" onClick={() => setShown(0)}>
-          <b>{result.declarer === null ? "Time's up!" : 'Declare!'}</b>
-          <span>{result.declarer === null ? 'No turns left.' : `${name(result.declarer)} declared at ${declared}.`}</span>
+          <b>{result.declarer === null ? "Time's up!" : `${declarer} ${declarer === 'You' ? 'Declare' : 'Declares'}!`}</b>
+          <span>{result.declarer === null ? 'No turns left.' : `Declared at ${declared}.`}</span>
         </button>
       )}
       {shouting && (
