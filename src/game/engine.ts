@@ -163,6 +163,14 @@ function finishRound(game: Game, declarer: string | null): Game {
   };
 }
 
+/** Moves on to the next last turn, passing over anyone with no cards left to improve. */
+function lastTurnAfter(game: Game, from: number): Game {
+  const { order, hands, declared } = game.round;
+  let turn = (from + 1) % order.length;
+  while (order[turn] !== declared && !hands[order[turn]].length) turn = (turn + 1) % order.length;
+  return order[turn] === declared ? finishRound(game, declared!) : { ...game, round: { ...game.round, turn } };
+}
+
 /** Takes the top of the deck, first rebuilding it from the discard pile if it is empty. */
 function takeFromDeck(round: Round, random: Random): { card: Card; round: Round } {
   let { deck, pile } = round;
@@ -186,7 +194,7 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     if (total(hand) > DECLARE_MAX) throw new Error('Your hand is too high to declare');
     if (round.declared) throw new Error('Someone has already declared');
     if (!game.rules?.lastTurn) return finishRound({ ...game, version }, playerId);
-    return { ...game, version, round: { ...round, declared: playerId, turn: (round.turn + 1) % round.order.length } };
+    return lastTurnAfter({ ...game, version, round: { ...round, declared: playerId } }, round.turn);
   }
 
   if (action.type === 'draw') {
@@ -237,12 +245,12 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
   const moved: Game = { ...game, version, round: after };
   const up = after.order[after.turn];
   // The last turns end when play gets back to whoever declared, however many turns have been taken.
-  if (after.declared) return up === after.declared ? finishRound(moved, up) : moved;
+  if (after.declared) return lastTurnAfter(moved, round.turn);
   if (after.turnsTaken >= TURNS_EACH * after.order.length) return finishRound(moved, null);
   if (after.hands[up].length === 0) {
     // An empty hand declares itself.
     if (!game.rules?.lastTurn) return finishRound(moved, up);
-    return { ...moved, round: { ...after, declared: up, turn: (after.turn + 1) % after.order.length } };
+    return lastTurnAfter({ ...moved, round: { ...after, declared: up } }, after.turn);
   }
   return moved;
 }

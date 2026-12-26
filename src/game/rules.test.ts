@@ -108,6 +108,14 @@ describe('last chance', () => {
     expect(g.status).toBe('roundOver');
     expect(g.result!.declarer).toBe('a');
   });
+  it('gives no last turn to someone with no cards left', () => {
+    let g = apply(start({ ...CLASSIC, lastTurn: true }, { a: [card(5)], b: [], c: [card(8), card(3)] }), 'a', { type: 'declare' });
+    expect(currentPlayer(g)).toBe('c');
+    g = turn(g, 'c');
+    expect(g.status).toBe('roundOver');
+    const alone = apply(start({ ...CLASSIC, lastTurn: true }, { a: [card(5)], b: [], c: [] }), 'a', { type: 'declare' });
+    expect(alone.status).toBe('roundOver');
+  });
   it('ends at once when it is off', () => {
     const g = apply(start(CLASSIC, { a: [card(5)], b: [card(9)], c: [card(8)] }), 'a', { type: 'declare' });
     expect(g.status).toBe('roundOver');
