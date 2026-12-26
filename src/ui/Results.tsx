@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { total } from '../game/cards';
 import { PENALTY, ZERO_BONUS } from '../game/engine';
 import { type PublicState, type Seat, rematchVotes } from '../net/room';
@@ -12,7 +12,8 @@ const DECLARE_MS = 2200;
 const HAND_MS = 750;
 const SHOUT_MS = 2000;
 
-export function Results({ game, me, isHost, solo, seats, online, onNext, onVote, onRematch, onMenu }: {
+export function Results({ game, me, isHost, solo, seats, online, onNext, onVote, onRematch, onMenu, reactions }: {
+  reactions: ReactNode;
   game: PublicState;
   me: string;
   isHost: boolean;
@@ -134,6 +135,7 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
           );
         })}
       </ul>
+      {reactions}
       {!done ? (
         <button className="quiet" onClick={() => setShown(order.length)}>Skip</button>
       ) : over ? (

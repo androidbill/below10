@@ -1,5 +1,5 @@
 /** Short effects made with the Web Audio API, so there are no files to download and they work offline. */
-export type Sound = 'deal' | 'play' | 'pair' | 'triple' | 'declare' | 'roundOver' | 'win';
+export type Sound = 'deal' | 'play' | 'pair' | 'triple' | 'declare' | 'roundOver' | 'win' | 'pop';
 
 const KEY = 'b10-sound';
 export const soundOn = () => localStorage.getItem(KEY) !== 'off';
@@ -105,6 +105,7 @@ function flute(ctx: AudioContext, at: number, pitch: number, length: number) {
 }
 
 const EFFECTS: Record<Sound, (ctx: AudioContext, at: number) => void> = {
+  pop: (ctx, at) => { tone(ctx, at, 520, 0.07, 0.14, 'sine'); tone(ctx, at + 0.05, 780, 0.1, 0.14, 'sine'); },
   deal: (ctx, at) => { for (let i = 0; i < 7; i++) flick(ctx, at + i * 0.09); },
   play: (ctx, at) => { flick(ctx, at, 0.5); tone(ctx, at, 180, 0.09, 0.12, 'sine'); },
   pair: (ctx, at) => { flick(ctx, at); flick(ctx, at + 0.09); tone(ctx, at + 0.1, 660, 0.14); tone(ctx, at + 0.22, 880, 0.2); },

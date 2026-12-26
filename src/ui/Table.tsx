@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type Card, label, rankOf, total } from '../game/cards';
 import { type Action, DECLARE_MAX, TURNS_EACH } from '../game/engine';
 import { isThrow, joins } from '../game/rules';
@@ -20,7 +20,8 @@ function Timer({ backend, deadline }: { backend: Backend; deadline: number }) {
 
 const Dots = () => <span className="dots" aria-hidden="true"><i /><i /><i /></span>;
 
-export function Table({ backend, code, game, hand, online }: {
+export function Table({ backend, code, game, hand, online, reactions }: {
+  reactions: ReactNode;
   backend: Backend;
   code: string;
   game: PublicState;
@@ -133,6 +134,10 @@ export function Table({ backend, code, game, hand, online }: {
         </div>
       </div>
       <p className="hint" role="status">{hint}</p>
+      <div className="me-row">
+        <span>Your score <b>{game.players.find((p) => p.id === me)?.score ?? 0}</b></span>
+        {reactions}
+      </div>
       <div className="hand" style={{ gridTemplateColumns: cards.length > 1 ? `repeat(${cards.length - 1}, minmax(0, 50px)) 66px` : '66px' }}>
         {cards.map((c) => (
           <CardView key={c} card={c} selected={selection.includes(c)} fresh={canThrow && c === hand?.drawn} onClick={() => toggle(c)} />

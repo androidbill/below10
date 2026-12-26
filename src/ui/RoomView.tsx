@@ -8,6 +8,7 @@ import { MatchTotal, saveLimit } from './MatchTotal';
 import { Menu } from './Menu';
 import { Results } from './Results';
 import { Table } from './Table';
+import { useReactions } from './Reactions';
 import { useGameSounds } from './useGameSounds';
 import { useRoom } from './useRoom';
 
@@ -15,6 +16,7 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
   const { hostId, isHost, meta, seats, online, game, hand, host } = useRoom(backend, code);
   const me = backend.uid;
   useGameSounds(game);
+  const reactions = useReactions(backend, code, online, seats);
 
   /** Back to the main menu. A host leaving ends the game for everyone. */
   const exit = () => {
@@ -61,7 +63,7 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
           onStart={() => host.current?.start()}
         />
       ) : game.status === 'playing' ? (
-        <Table backend={backend} code={code} game={game} hand={hand} online={online} />
+        <Table backend={backend} code={code} game={game} hand={hand} online={online} reactions={reactions.bar} />
       ) : (
         <Results key={game.version} game={game} me={me} isHost={isHost}
           solo={!!meta.bots}
@@ -71,8 +73,10 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
           onVote={() => void voteAgain(backend, code, game.version)}
           onRematch={() => host.current?.rematch()}
           onMenu={exit}
+          reactions={reactions.bar}
         />
       )}
+      {reactions.layer}
     </main>
   );
 }
