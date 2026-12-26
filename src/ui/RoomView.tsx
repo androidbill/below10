@@ -70,6 +70,7 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
       ) : (
         <Results key={game.version} game={game} me={me} isHost={isHost}
           solo={!!meta.bots}
+          level={meta.bots}
           seats={seats}
           online={online}
           onNext={() => host.current?.nextRound()}

@@ -3,7 +3,7 @@ import { DECLARE_MAX, PENALTY, SCORE_LIMIT, TURNS_EACH } from '../game/engine';
 import { APP_NAME, APP_VERSION, install, isApple, isInstalled, refresh, shareApp } from './device';
 import { musicOn, setMusicOn } from './music';
 import { buzz, buzzOn, play, setBuzzOn, setSoundOn, soundOn } from './sounds';
-import { stats } from './stats';
+import { StatsPanel } from './StatsPanel';
 import { screenReport } from './tablet';
 import { CARD_BACKS, THEMES, type ThemeId, applyBack, applyTheme, savedBack, savedTheme } from './theme';
 
@@ -82,16 +82,7 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 </div>
               </>
             )}
-            {panel === 'stats' && (
-              <>
-                <h2>My stats</h2>
-                <dl className="stats">
-                  {([['Games played', stats().games], ['Games won', stats().wins], ['Win streak', stats().streak], ['Best streak', stats().best], ['Good declares', stats().declares], ['Times caught', stats().caught]] as const).map(([label, n]) => (
-                    <div key={label}><dt>{label}</dt><dd>{n}</dd></div>
-                  ))}
-                </dl>
-              </>
-            )}
+            {panel === 'stats' && <StatsPanel />}
             {panel === 'rules' && (
               <div className="rules">
                 <h2>How to play</h2>

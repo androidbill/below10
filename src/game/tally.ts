@@ -7,9 +7,14 @@ export interface Tally {
   bestDeclare: number | null;
   biggestThrow: number;
   fromPile: number;
+  rounds: number;
+  /** Times they ended a round by catching the declarer out. */
+  catches: number;
+  /** The most points one catch has cost them. */
+  worstCatch: number;
 }
 
-export const NO_TALLY: Tally = { roundsWon: 0, goodDeclares: 0, caught: 0, bestDeclare: null, biggestThrow: 0, fromPile: 0 };
+export const NO_TALLY: Tally = { roundsWon: 0, goodDeclares: 0, caught: 0, bestDeclare: null, biggestThrow: 0, fromPile: 0, rounds: 0, catches: 0, worstCatch: 0 };
 
 export function awards(players: { id: string; name: string }[], tally: Record<string, Tally>) {
   const out: { title: string; icon: string; who: string; note: string }[] = [];

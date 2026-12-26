@@ -165,7 +165,10 @@ function finishRound(game: Game, declarer: string | null): Game {
   const tally = { ...game.tally };
   for (const id of order) {
     const t = { ...NO_TALLY, ...tally[id] };
+    t.rounds++;
     if (winners.includes(id)) t.roundsWon++;
+    if (declarerBeaten && winners.includes(id)) t.catches++;
+    if (id === declarer && declarerBeaten) t.worstCatch = Math.max(t.worstCatch, added[id]);
     if (id === declarer && declarerBeaten) t.caught++;
     if (id === declarer && !declarerBeaten) {
       t.goodDeclares++;

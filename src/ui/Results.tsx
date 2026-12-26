@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { total } from '../game/cards';
 import { PENALTY, ZERO_BONUS } from '../game/engine';
 import { awards } from '../game/tally';
-import { recordGame } from './stats';
+import { shareResult } from './shareCard';
+import { ACHIEVEMENTS, recordGame } from './stats';
 import { type PublicState, type Seat, rematchVotes } from '../net/room';
 import { CardView } from './CardView';
 import { calm } from './motion';
@@ -15,12 +16,13 @@ const DECLARE_MS = 2200;
 const HAND_MS = 750;
 const SHOUT_MS = 2000;
 
-export function Results({ game, me, isHost, solo, seats, online, onNext, onVote, onRematch, onMenu, reactions }: {
+export function Results({ game, me, isHost, level, solo, seats, online, onNext, onVote, onRematch, onMenu, reactions }: {
   reactions: ReactNode;
   game: PublicState;
   me: string;
   isHost: boolean;
   solo: boolean;
+  level?: 'easy' | 'medium' | 'hard';
   seats: (Seat & { id: string })[];
   online: Record<string, string>;
   onNext: () => void;
@@ -64,11 +66,28 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
     }
   }, [done, over, result.declarer, result.declarerBeaten, announced]);
 
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const [shareNote, setShareNote] = useState('');
+  const share = async () => {
+    const outcome = await shareResult({
+      winners: champions,
+      players: [...game.players]
+        .sort((a, b) => Number(game.winners.includes(b.id)) - Number(game.winners.includes(a.id)) || a.score - b.score)
+        .map((p) => ({ name: p.name, score: p.score, won: game.winners.includes(p.id) })),
+      awards: awards(game.players, game.tally),
+    });
+    setShareNote(outcome === 'saved' ? 'Picture saved' : outcome === 'failed' ? "Couldn't make the picture" : '');
+  };
   useEffect(() => {
     if (!over) return;
-    const mine = game.tally[me];
     // Version and deal numbers together mark out one game on this device.
-    recordGame(`${game.players.map((p) => `${p.id}-${p.score}`).join()}:${game.version}`, game.winners.includes(me), mine?.goodDeclares ?? 0, mine?.caught ?? 0);
+    const fresh = recordGame(`${game.players.map((p) => `${p.id}-${p.score}`).join()}:${game.version}`, {
+      won: game.winners.includes(me),
+      tally: game.tally[me],
+      level: solo ? level : undefined,
+      others: game.players.filter((p) => p.id !== me).map((p) => ({ name: p.name, won: game.winners.includes(p.id) })),
+    });
+    if (fresh.length) setUnlocked(fresh);
   }, [over, game.version]);
   const played = Object.values(game.wins).reduce((a, b) => a + b, 0);
 
@@ -177,6 +196,11 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
               <b>Series</b> {[...game.players].sort((a, b) => (game.wins[b.id] ?? 0) - (game.wins[a.id] ?? 0)).map((p) => `${p.name} ${game.wins[p.id] ?? 0}`).join(' · ')}
             </p>
           )}
+          <button onClick={share}>Share result</button>
+          {shareNote && <p className="small center" role="status">{shareNote}</p>}
+          {ACHIEVEMENTS.filter((a) => unlocked.includes(a.id)).map((a) => (
+            <p key={a.id} className="unlocked" role="status"><i>{a.icon}</i> Achievement unlocked: <b>{a.title}</b></p>
+          ))}
           <ul className="awards">
             {awards(game.players, game.tally).map((a) => (
               <li key={a.title}><i>{a.icon}</i><div><b>{a.title}</b><span>{a.who} · {a.note}</span></div></li>

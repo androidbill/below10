@@ -223,6 +223,15 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 @keyframes sheet-up { from { translate: 0 100%; } }
 @keyframes bob { 50% { translate: 0 -3px; } }
 
+.awards li.locked { opacity: .45; }
+.awards li.locked i { filter: grayscale(1); }
+.rivals { display: flex; flex-direction: column; gap: 6px; }
+.rivals li { display: flex; justify-content: space-between; gap: 8px; background: var(--panel); border-radius: 12px; padding: 8px 12px; }
+.rivals span { color: var(--muted); white-space: nowrap; }
+.unlocked { margin: 0; text-align: center; border: 2px solid #ffd166; border-radius: 12px; padding: 8px; animation: slap .45s cubic-bezier(.2, 1.6, .4, 1); }
+.unlocked i { font-style: normal; }
+.sheet > * { flex: none; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

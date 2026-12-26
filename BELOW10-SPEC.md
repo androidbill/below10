@@ -67,6 +67,8 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Keeping score.** Awards at the end of a game, a series score across rematches, stats and win streaks on each phone, avatars, and bots that react.
 
+**Stats and achievements.** Each phone keeps its own figures, split into games with people and against bots, head-to-head records, and twelve achievements. A finished game can be shared as a picture.
+
 **Table.** Players sit round a felt table; J, Q, K and jokers have their own emblems.
 
 **Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
