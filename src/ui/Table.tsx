@@ -159,13 +159,18 @@ export function Table({ backend, code, game, hand, online, reactions }: {
         <span>Turn {game.turnNo} of {TURNS_EACH}</span>
         {game.deadline > 0 && <Timer backend={backend} deadline={game.deadline} mine={myTurn} />}
       </header>
-      <ul className="others">
+      <div className="felt">
+      <ul className={`others${game.players.length > 3 ? ' arc' : ''}`}>
         {game.players.filter((p) => p.id !== me).map((p) => {
           const move = game.moves[p.id];
+          // Names arrive with the avatar in front: "🦊 Ada".
+          const [face, ...rest] = p.name.split(' ');
+          const plain = rest.join(' ');
           return (
             <li key={p.id} data-origin={`seat-${p.id}`} className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}${!p.eliminated && danger(p.score) ? ' danger' : ''}`}>
               {p.eliminated && <strong className="stamp">OUT</strong>}
-              <b><i className={online[p.id] ? 'dot on' : 'dot'} />{p.name}</b>
+              <span className="face" aria-hidden="true">{plain ? face : p.name.charAt(0)}</span>
+              <b><i className={online[p.id] ? 'dot on' : 'dot'} />{plain || p.name}</b>
               <span>{p.id === game.declarer ? <b>Declared!</b> : p.eliminated ? 'Out' : <><em key={p.cards} className="bump">{p.cards}</em> cards</>}</span>
               <span className="small">{p.score} pts</span>
               <span className="last" key={move ? moveInWords(move) : 'none'}>
@@ -187,6 +192,7 @@ export function Table({ backend, code, game, hand, online, reactions }: {
         </div>
       </div>
       <p className="hint" role="status">{hint}</p>
+      </div>
       <div className="me-row">
         <span className={mine && !mine.eliminated && danger(mine.score) ? 'danger' : ''}>Your points <b>{mine?.score ?? 0}</b></span>
         {reactions}

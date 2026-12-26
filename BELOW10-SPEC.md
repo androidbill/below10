@@ -63,6 +63,12 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Turn timer.** In online rooms the host picks 30, 45 (default) or 60 seconds a turn. Bot games have no timer.
 
+**Feel.** Call-outs for pairs, triples and runs; CAUGHT! and OUT! moments; a shuffled deal; totals that count up; a chime and buzz on your turn; ticking in the last 5 seconds; a warning glow near the match total; optional music.
+
+**Keeping score.** Awards at the end of a game, a series score across rematches, stats and win streaks on each phone, avatars, and bots that react.
+
+**Table.** Players sit round a felt table; J, Q, K and jokers have their own emblems.
+
 **Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
 
 **Scoring settings** (off unless chosen)

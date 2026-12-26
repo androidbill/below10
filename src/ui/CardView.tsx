@@ -1,4 +1,5 @@
 import { type Card, RANKS, SUITS, isJoker, label, rankOf, suitOf } from '../game/cards';
+import { CardArt, hasArt } from './CardArt';
 
 export function CardView({ card, selected, fresh, onClick }: { card: Card; selected?: boolean; fresh?: boolean; onClick?: () => void }) {
   const red = suitOf(card) === 1 || suitOf(card) === 2;
@@ -7,7 +8,7 @@ export function CardView({ card, selected, fresh, onClick }: { card: Card; selec
   const face = (
     <>
       <span className="corner">{joker ? <>JK</> : <>{RANKS[rankOf(card)]}<br />{SUITS[suitOf(card)]}</>}</span>
-      <span className="pip">{joker ? '★' : SUITS[suitOf(card)]}</span>
+      {hasArt(rankOf(card)) ? <CardArt rank={rankOf(card)} /> : <span className="pip">{SUITS[suitOf(card)]}</span>}
       {fresh && <span className="new">NEW</span>}
     </>
   );
