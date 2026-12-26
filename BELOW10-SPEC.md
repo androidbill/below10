@@ -57,6 +57,8 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Room codes** are everyday five-letter words. A room more than a day old can be cleared by any player of the app, so its word can be used again.
 
+**Tablets** show the phone layout scaled up (up to 1.75 times).
+
 **Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
 
 **Scoring settings** (off unless chosen)
