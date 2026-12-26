@@ -5,9 +5,15 @@ import { zoom } from './tablet';
 const EASE = 'cubic-bezier(.3,.8,.3,1)';
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Where the layout puts an element, ignoring any lift or slide it is in the middle of.
 const spot = (el: Element) => {
-  const r = el.getBoundingClientRect();
-  return { x: r.left + scrollX, y: r.top + scrollY };
+  let x = 0;
+  let y = 0;
+  for (let node = el as HTMLElement | null; node; node = node.offsetParent as HTMLElement | null) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+  }
+  return { x, y };
 };
 
 /**
@@ -26,7 +32,6 @@ export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el
     let dealt = 0;
     table.querySelectorAll<HTMLElement>('[data-card]').forEach((el) => {
       const key = el.dataset.card!;
-      el.getAnimations().forEach((a) => a.id === 'move' && a.cancel());
       const to = spot(el);
       next.push([key, { ...to, pass: now }]);
       if (calm()) return;
@@ -41,11 +46,14 @@ export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el
       }
       if (!from || Math.hypot(from.x - to.x, from.y - to.y) < 3) return;
 
+      // Only a card that is really going somewhere interrupts what it was doing.
+      el.getAnimations().forEach((a) => a.id === 'move' && a.cancel());
+      // Raised while it travels, so it passes over its neighbours.
       el.style.zIndex = '5';
       // `translate` and `rotate` add to the lift that a selected card already has.
       const move = el.animate(
         [
-          { translate: `${(from.x - to.x) / zoom}px ${(from.y - to.y) / zoom}px`, rotate: arriving ? 'y 90deg' : '0deg' },
+          { translate: `${from.x - to.x}px ${from.y - to.y}px`, rotate: arriving ? 'y 90deg' : '0deg' },
           { translate: '0px 0px', rotate: arriving ? 'y 0deg' : '0deg' },
         ],
         { duration: arriving ? 380 : 280, easing: EASE, delay: arriving ? (dealing ? 620 + dealt++ * 130 : dealt++ * 60) : 0, fill: 'backwards' },
