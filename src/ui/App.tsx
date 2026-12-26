@@ -48,6 +48,14 @@ export function App() {
     }
   };
 
+  // The button always answers a tap, so it can say what is missing.
+  const join = () => {
+    if (!name.trim()) return setError('Type your name first.');
+    if (code.length !== 5) return setError('Type the 5-letter room code from the person who created the room.');
+    if (!backend) return setError('Still connecting. Try again in a moment, or choose Refresh in the menu.');
+    void enter(async (b, who) => { await joinRoom(b, code, who); return code; });
+  };
+
   const leave = () => {
     backend?.memory.removeItem('b10-room');
     setRoom(null);
@@ -89,8 +97,10 @@ export function App() {
       </div>
       <button className="primary" disabled={!backend || busy} onClick={() => enter((b, who) => createRoom(b, who, savedRules(), savedLimit(), savedTurn()))}>Create room</button>
       <div className="join">
-        <input aria-label="Room code" placeholder="CODE" value={code} maxLength={5} onChange={(e) => setCode(e.target.value.toUpperCase())} />
-        <button disabled={!backend || busy || code.length !== 5} onClick={() => enter(async (b, who) => { await joinRoom(b, code, who); return code; })}>Join room</button>
+        {/* Tablet keyboards add spaces and suggestions, so keep only the letters. */}
+        <input aria-label="Room code" placeholder="ROOM CODE" value={code} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false}
+          onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5)); setError(''); }} />
+        <button disabled={busy} onClick={join}>Join room</button>
       </div>
       <BotSetup onStart={startSolo} />
       {error && <p className="error" role="alert">{error}</p>}

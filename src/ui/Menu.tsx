@@ -32,7 +32,7 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
       <button className="burger" aria-label="Menu" onClick={() => { setShareNote(''); setPanel('menu'); }}><span /><span /><span /></button>
       {panel && (
         <div className="scrim" onClick={() => setPanel(null)}>
-          <div className="sheet" role="dialog" onClick={(e) => e.stopPropagation()}>
+          <div className={`sheet ${panel}`} role="dialog" onClick={(e) => e.stopPropagation()}>
             {panel === 'menu' && (
               <>
                 <h2>Menu</h2>
