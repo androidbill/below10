@@ -135,7 +135,7 @@ export function Table({ backend, code, game, hand, online, reactions }: {
       </div>
       <p className="hint" role="status">{hint}</p>
       <div className="me-row">
-        <span>Your score <b>{game.players.find((p) => p.id === me)?.score ?? 0}</b></span>
+        <span>Your points <b>{game.players.find((p) => p.id === me)?.score ?? 0}</b></span>
         {reactions}
       </div>
       <div className="hand" style={{ gridTemplateColumns: cards.length > 1 ? `repeat(${cards.length - 1}, minmax(0, 50px)) 66px` : '66px' }}>

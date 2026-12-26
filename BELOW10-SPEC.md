@@ -59,7 +59,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Tablets** show the phone layout scaled up (up to 1.75 times).
 
-**Reactions.** Six emoji buttons during a game; a tap floats that emoji, with the sender's name, on everyone's screen. Your own score is shown above your cards.
+**Reactions.** Six emoji buttons during a game; a tap floats that emoji, with the sender's name, on everyone's screen. Your own points are shown, centred, above the emoji buttons.
 
 **Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
 
