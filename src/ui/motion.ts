@@ -1,5 +1,7 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 
+import { zoom } from './tablet';
+
 const EASE = 'cubic-bezier(.3,.8,.3,1)';
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -43,7 +45,7 @@ export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el
       // `translate` and `rotate` add to the lift that a selected card already has.
       const move = el.animate(
         [
-          { translate: `${from.x - to.x}px ${from.y - to.y}px`, rotate: arriving ? 'y 90deg' : '0deg' },
+          { translate: `${(from.x - to.x) / zoom}px ${(from.y - to.y) / zoom}px`, rotate: arriving ? 'y 90deg' : '0deg' },
           { translate: '0px 0px', rotate: arriving ? 'y 0deg' : '0deg' },
         ],
         { duration: arriving ? 380 : 280, easing: EASE, delay: arriving ? dealt++ * 60 : 0, fill: 'backwards' },
@@ -64,12 +66,12 @@ export function flyGhost(from: Element | null, to: Element | null, face: Element
   ghost.removeAttribute('data-card');
   ghost.removeAttribute('data-origin');
   ghost.setAttribute('aria-hidden', 'true');
-  Object.assign(ghost.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, margin: '0', zIndex: '6', pointerEvents: 'none' });
+  Object.assign(ghost.style, { position: 'fixed', left: `${a.left / zoom}px`, top: `${a.top / zoom}px`, margin: '0', zIndex: '6', pointerEvents: 'none' });
   document.body.append(ghost);
   ghost.animate(
     [
       { translate: '0px 0px', scale: 1, opacity: 1 },
-      { translate: `${b.left + b.width / 2 - a.left - a.width / 2}px ${b.top + b.height / 2 - a.top - a.height / 2}px`, scale: 0.45, opacity: 0.3 },
+      { translate: `${(b.left + b.width / 2 - a.left - a.width / 2) / zoom}px ${(b.top + b.height / 2 - a.top - a.height / 2) / zoom}px`, scale: 0.45, opacity: 0.3 },
     ],
     { duration: 420, easing: EASE },
   ).onfinish = () => ghost.remove();

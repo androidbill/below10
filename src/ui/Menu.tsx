@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DECLARE_MAX, PENALTY, SCORE_LIMIT, TURNS_EACH } from '../game/engine';
 import { APP_NAME, APP_VERSION, install, isApple, isInstalled, refresh, shareApp } from './device';
 import { play, setSoundOn, soundOn } from './sounds';
+import { screenReport } from './tablet';
 import { CARD_BACKS, THEMES, type ThemeId, applyBack, applyTheme, savedBack, savedTheme } from './theme';
 
 type Panel = 'menu' | 'themes' | 'backs' | 'rules' | 'about' | 'install' | null;
@@ -98,6 +99,7 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <h2>{APP_NAME}</h2>
                 <p className="small">Version {APP_VERSION}</p>
                 <p>Created by: Bill Parsons</p>
+                <p className="small">{screenReport()}</p>
               </div>
             )}
             <button className="quiet" onClick={() => setPanel(null)}>Close</button>
