@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type Backend, createBackend } from '../net/backend';
+import { RUDE_NAME, isRude } from '../net/names';
 import { createRoom, joinRoom, paths } from '../net/room';
 import { SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
 import { AVATARS, saveAvatar, savedAvatar } from './avatars';
@@ -32,6 +33,7 @@ export function App() {
   const enter = async (action: (b: Backend, who: string) => Promise<string>) => {
     const who = name.trim();
     if (!who) return setError('Type your name first.');
+    if (isRude(who)) return setError(RUDE_NAME);
     if (!backend) return;
     setBusy(true);
     setError('');
@@ -63,6 +65,7 @@ export function App() {
   };
 
   const startSolo: Parameters<typeof BotSetup>[0]['onStart'] = async (level, bots, format, rules, limit) => {
+    if (isRude(name)) return setError(RUDE_NAME);
     await createSolo(solo, `${avatar} ${name.trim() || 'You'}`, level, bots, format, rules, limit);
     localStorage.setItem('b10-solo', '1');
     setPlayingSolo(true);
