@@ -35,18 +35,20 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
   order.sort((a, b) => Number(b === result.declarer) - Number(a === result.declarer));
   // -1 is the splash, then the number of hands showing.
   const [shown, setShown] = useState(() => (calm() && result.declarer === null ? order.length : -1));
+  // With the last chance rule the declare was already called out at the table.
+  const announced = result.declarer !== null && game.rules.lastTurn;
   const declarer = game.players.find((p) => p.id === result.declarer)?.name ?? '?';
   const done = shown >= order.length;
   useEffect(() => {
     if (done) return;
-    const wait = shown >= 0 ? HAND_MS : result.declarer === null ? SPLASH_MS : DECLARE_MS;
+    const wait = shown >= 0 ? HAND_MS : result.declarer === null || announced ? SPLASH_MS : DECLARE_MS;
     const id = setTimeout(() => setShown((n) => (calm() ? order.length : n + 1)), wait);
     return () => clearTimeout(id);
-  }, [shown, done, order.length, result.declarer]);
+  }, [shown, done, order.length, result.declarer, announced]);
 
   const heard = useRef({ declare: false, end: false });
   useEffect(() => {
-    if (result.declarer !== null && !heard.current.declare) {
+    if (result.declarer !== null && !announced && !heard.current.declare) {
       heard.current.declare = true;
       play('declare');
     }
@@ -55,7 +57,7 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
       // With motion turned off both arrive together, so let the declare finish first.
       play(over ? 'win' : 'roundOver', calm() ? 0.7 : 0);
     }
-  }, [done, over, result.declarer]);
+  }, [done, over, result.declarer, announced]);
 
   // The winner's name fills the screen for a moment once the hands are shown.
   const [shouted, setShouted] = useState(false);
@@ -79,8 +81,8 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
     <section className="results">
       {shown < 0 && (
         <button className="splash" onClick={() => setShown(0)}>
-          <b>{result.declarer === null ? "Time's up!" : `${declarer} ${declarer === 'You' ? 'Declare' : 'Declares'}!`}</b>
-          <span>{result.declarer === null ? 'No turns left.' : `Declared at ${declared}.`}</span>
+          <b>{result.declarer === null ? "Time's up!" : announced ? 'Hands up!' : `${declarer} ${declarer === 'You' ? 'Declare' : 'Declares'}!`}</b>
+          <span>{result.declarer === null ? 'No turns left.' : announced ? `${declarer} declared, at ${declared}.` : `Declared at ${declared}.`}</span>
         </button>
       )}
       {shouting && (

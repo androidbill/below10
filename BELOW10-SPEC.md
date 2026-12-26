@@ -67,6 +67,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Scoring settings** (off unless chosen)
 - Winner scores 0: a winning declare adds nothing.
+- Last chance: after a declare, everyone else gets one more turn (no further declares), then the hands are compared. The declare is shouted at the table as it happens.
 - Zero declare: declaring at 0 and winning gives everyone else 20 points on top of their hand.
 
 **End of a game:** the winner's name is shouted on screen for 2 seconds, with a trumpet call and confetti.

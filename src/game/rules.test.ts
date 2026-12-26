@@ -87,11 +87,38 @@ describe('scoring settings', () => {
   });
 });
 
+describe('last chance', () => {
+  const seats = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+  const start = (rules: Rules, hands: Record<string, number[]>) => {
+    const g = newGame(seats, 'match', () => 0, 0, rules);
+    return { ...g, round: { ...g.round, order: ['a', 'b', 'c'], turn: 0, hands, deck: [card(13, 3), card(12, 3), card(11, 3)] } };
+  };
+  const turn = (g: Game, id: string) => {
+    g = apply(g, id, { type: 'draw', from: 'deck' });
+    return apply(g, id, { type: 'throw', cards: [g.round.hands[id].at(-2)!] });
+  };
+  it('gives everyone else one more turn, then scores', () => {
+    let g = apply(start({ ...CLASSIC, lastTurn: true }, { a: [card(5)], b: [card(9), card(2)], c: [card(8), card(3)] }), 'a', { type: 'declare' });
+    expect(g.status).toBe('playing');
+    expect(currentPlayer(g)).toBe('b');
+    expect(() => apply(g, 'b', { type: 'declare' })).toThrow();
+    g = turn(g, 'b');
+    expect(g.status).toBe('playing');
+    g = turn(g, 'c');
+    expect(g.status).toBe('roundOver');
+    expect(g.result!.declarer).toBe('a');
+  });
+  it('ends at once when it is off', () => {
+    const g = apply(start(CLASSIC, { a: [card(5)], b: [card(9)], c: [card(8)] }), 'a', { type: 'declare' });
+    expect(g.status).toBe('roundOver');
+  });
+});
+
 describe('every combination', () => {
   it('plays to a winner with bots, keeping every card', () => {
     const levels: Level[] = ['easy', 'medium', 'hard'];
     for (const decks of [1, 2] as const) for (const runs of [false, true]) for (const jokers of [false, true]) {
-      const rules: Rules = { ...CLASSIC, decks, runs, jokers, freeWin: runs, zeroBonus: jokers };
+      const rules: Rules = { ...CLASSIC, decks, runs, jokers, freeWin: runs, zeroBonus: jokers, lastTurn: decks === 2 || runs };
       const all = fullDeck(rules).join();
       for (const count of [2, maxPlayers(rules)]) {
         const seats = Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: `${i}` }));

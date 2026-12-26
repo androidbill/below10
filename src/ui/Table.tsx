@@ -5,6 +5,7 @@ import { isThrow, joins } from '../game/rules';
 import type { Backend } from '../net/backend';
 import { type HandState, type PublicState, paths } from '../net/room';
 import { CardView } from './CardView';
+import { play } from './sounds';
 import { flyGhost, useCardMotion } from './motion';
 import { cardsInWords, moveInWords } from './words';
 
@@ -40,7 +41,18 @@ export function Table({ backend, code, game, hand, online, reactions }: {
   const canThrow = myTurn && !waiting && game.phase === 'throw';
   const sum = total(cards);
   const justTook = selection.length === 1 && selection[0] === hand?.drawnFromPile;
-  const canDeclare = canDraw && cards.length > 0 && sum <= DECLARE_MAX;
+  const canDeclare = canDraw && !game.declarer && cards.length > 0 && sum <= DECLARE_MAX;
+
+  // With the last chance rule, the declare is called out while play carries on.
+  const declarer = game.players.find((p) => p.id === game.declarer);
+  const [called, setCalled] = useState(false);
+  useEffect(() => {
+    if (!game.declarer) return setCalled(false);
+    setCalled(true);
+    play('declare');
+    const id = setTimeout(() => setCalled(false), 2200);
+    return () => clearTimeout(id);
+  }, [game.declarer]);
   const legal = isThrow(selection, game.rules);
 
   // The pile shows the latest throw as a small fan, down to whatever is on top now.
@@ -76,7 +88,9 @@ export function Table({ backend, code, game, hand, online, reactions }: {
 
   const turnName = game.players.find((p) => p.id === game.turnId)?.name;
   let hint;
-  if (!myTurn) hint = <>{turnName} is thinking<Dots /></>;
+  if (declarer && myTurn && !waiting) hint = `${declarer.name} declared. This is your last turn.`;
+  else if (declarer && declarer.id === me) hint = <>You declared. Last turns<Dots /></>;
+  else if (!myTurn) hint = <>{turnName} is thinking<Dots /></>;
   else if (canDeclare) hint = 'Declare now, or draw to try for lower.';
   else if (canDraw) hint = 'Your turn. Take from the deck or the pile.';
   else if (!canThrow) hint = <>Sending<Dots /></>;
@@ -101,6 +115,12 @@ export function Table({ backend, code, game, hand, online, reactions }: {
 
   return (
     <section className="table" ref={root}>
+      {called && declarer && (
+        <button className="splash" onClick={() => setCalled(false)}>
+          <b>{declarer.name} {declarer.name === 'You' ? 'Declare' : 'Declares'}!</b>
+          <span>{declarer.id === me ? 'Everyone else gets one more turn.' : 'One more turn for everyone else.'}</span>
+        </button>
+      )}
       <header>
         <b>Round {game.roundNo}</b>
         {game.format === 'match' && <span>to {game.limit}</span>}
@@ -113,7 +133,7 @@ export function Table({ backend, code, game, hand, online, reactions }: {
           return (
             <li key={p.id} data-origin={`seat-${p.id}`} className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}`}>
               <b><i className={online[p.id] ? 'dot on' : 'dot'} />{p.name}</b>
-              <span>{p.eliminated ? 'Out' : <><em key={p.cards} className="bump">{p.cards}</em> cards</>}</span>
+              <span>{p.id === game.declarer ? <b>Declared!</b> : p.eliminated ? 'Out' : <><em key={p.cards} className="bump">{p.cards}</em> cards</>}</span>
               <span className="small">{p.score} pts</span>
               <span className="last" key={move ? moveInWords(move) : 'none'}>
                 {move ? moveInWords(move) : p.id === game.turnId ? <>Thinking<Dots /></> : p.eliminated ? '' : 'Waiting'}

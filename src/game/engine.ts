@@ -31,6 +31,8 @@ export interface Round {
   drawn: Card | null;
   moves: Record<string, Move>;
   lastMover: string | null;
+  /** Who has declared, while the others take their last turn. */
+  declared?: string | null;
   /** Cards each player was seen taking from the pile and still holds. */
   known: Record<string, Card[]>;
   hands: Record<string, Card[]>;
@@ -182,7 +184,9 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
   if (action.type === 'declare') {
     if (round.phase !== 'draw') throw new Error('Declare before drawing');
     if (total(hand) > DECLARE_MAX) throw new Error('Your hand is too high to declare');
-    return finishRound({ ...game, version }, playerId);
+    if (round.declared) throw new Error('Someone has already declared');
+    if (!game.rules?.lastTurn) return finishRound({ ...game, version }, playerId);
+    return { ...game, version, round: { ...round, declared: playerId, turn: (round.turn + 1) % round.order.length } };
   }
 
   if (action.type === 'draw') {
@@ -231,9 +235,15 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     known: { ...round.known, [playerId]: (round.known?.[playerId] ?? []).filter((c) => !cards.includes(c)) },
   };
   const moved: Game = { ...game, version, round: after };
-  if (after.turnsTaken >= TURNS_EACH * after.order.length) return finishRound(moved, null);
   const up = after.order[after.turn];
-  if (after.hands[up].length === 0) return finishRound(moved, up);
+  // The last turns end when play gets back to whoever declared, however many turns have been taken.
+  if (after.declared) return up === after.declared ? finishRound(moved, up) : moved;
+  if (after.turnsTaken >= TURNS_EACH * after.order.length) return finishRound(moved, null);
+  if (after.hands[up].length === 0) {
+    // An empty hand declares itself.
+    if (!game.rules?.lastTurn) return finishRound(moved, up);
+    return { ...moved, round: { ...after, declared: up, turn: (after.turn + 1) % after.order.length } };
+  }
   return moved;
 }
 

@@ -31,6 +31,8 @@ export interface PublicState {
   lastThrow: Card[];
   lastMover: string | null;
   moves: Record<string, Move>;
+  /** Who has declared, while the others take their last turn. */
+  declarer: string | null;
   deckCount: number;
   players: (Player & { cards: number })[];
   result: RoundResult | null;
@@ -73,6 +75,7 @@ export function publicState(game: Game, deadline: number): PublicState {
     lastThrow: (r.lastMover && r.moves?.[r.lastMover]?.threw) || [],
     lastMover: r.lastMover ?? null,
     moves: r.moves ?? {},
+    declarer: r.declared ?? null,
     deckCount: r.deck.length,
     players: game.players.map((p) => ({ ...p, cards: r.hands[p.id]?.length ?? 0 })),
     result: game.result,

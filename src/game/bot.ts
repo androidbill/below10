@@ -19,6 +19,8 @@ export interface BotView {
   /** Cards that have been face up in the discard pile. */
   discards: Card[];
   turnsLeft: number;
+  /** Someone else has declared, and this is the last turn. */
+  lastTurn: boolean;
   /** In playing order, the next player first. `known` are cards seen being picked up. */
   others: { cards: number; known: Card[] }[];
 }
@@ -35,6 +37,7 @@ export function botView(game: Game): BotView {
     pileTop: r.pile[r.pile.length - 1],
     discards: r.pile,
     turnsLeft: TURNS_EACH - Math.floor(r.turnsTaken / r.order.length),
+    lastTurn: !!r.declared,
     others: after.filter((id) => id !== me).map((id) => ({ cards: r.hands[id].length, known: r.known?.[id] ?? [] })),
   };
 }
@@ -120,7 +123,7 @@ function riskOfBeingCaught(view: BotView, random: Random, trials = 200): number 
 
 function shouldDeclare(view: BotView, level: Level, random: Random): boolean {
   const sum = total(view.hand);
-  if (sum > DECLARE_MAX) return false;
+  if (view.lastTurn || sum > DECLARE_MAX) return false;
   if (level === 'easy') return true;
   if (level === 'medium') return sum <= 6 || view.turnsLeft <= 2;
   // Getting caught costs a lot, so wait until it is very unlikely, unless time is nearly up.
