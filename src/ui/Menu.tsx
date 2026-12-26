@@ -5,14 +5,14 @@ import { musicOn, setMusicOn } from './music';
 import { buzz, buzzOn, play, setBuzzOn, setSoundOn, soundOn } from './sounds';
 import { StatsPanel } from './StatsPanel';
 import { screenReport } from './tablet';
-import { CARD_BACKS, THEMES, type ThemeId, applyBack, applyTheme, savedBack, savedTheme } from './theme';
+import { CARD_BACKS, THEMES, type ThemeId, applyBack, pickTheme, savedBack, savedTheme } from './theme';
 
 type Panel = 'menu' | 'themes' | 'backs' | 'rules' | 'about' | 'stats' | 'install' | null;
 
 export function Menu({ onLeave }: { onLeave?: () => void }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [theme, setTheme] = useState<ThemeId>(savedTheme);
-  const choose = (id: ThemeId) => { applyTheme(id); setTheme(id); };
+  const choose = (id: ThemeId) => { pickTheme(id); setTheme(id); };
   const [back, setBack] = useState(savedBack);
   const chooseBack = (id: string) => { applyBack(id); setBack(id); };
   const [shareNote, setShareNote] = useState('');

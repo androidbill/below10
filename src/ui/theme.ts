@@ -39,9 +39,19 @@ export const CARD_BACKS = [
   { id: 'fade', name: 'Fade' },
 ];
 
-const find = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];
+const DEFAULT = 'ocean';
+const find = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT)!;
 
-export const savedTheme = (): ThemeId => find(localStorage.getItem('b10-theme') ?? '').id;
+export function savedTheme(): ThemeId {
+  const picked = localStorage.getItem('b10-picked');
+  if (picked) return find(picked).id;
+  // Older versions saved the theme on every start, so a saved Midnight was never necessarily picked.
+  const old = localStorage.getItem('b10-theme');
+  return find(old && old !== 'midnight' ? old : DEFAULT).id;
+}
+
+/** Remembers a theme somebody chose, as opposed to the one they were given. */
+export const pickTheme = (id: ThemeId) => { localStorage.setItem('b10-picked', id); applyTheme(id); };
 
 export function applyTheme(id: ThemeId) {
   const t = find(id);
@@ -54,7 +64,6 @@ export function applyTheme(id: ThemeId) {
   root.dataset.theme = t.id;
   root.dataset.mode = t.mode;
   root.style.colorScheme = t.mode;
-  localStorage.setItem('b10-theme', t.id);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg);
 }
 
