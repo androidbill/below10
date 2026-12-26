@@ -16,7 +16,7 @@ import { useRoom } from './useRoom';
 export function RoomView({ backend, code, onExit }: { backend: Backend; code: string; onExit: () => void }) {
   const { hostId, isHost, meta, seats, online, game, hand, host } = useRoom(backend, code);
   const me = backend.uid;
-  useGameSounds(game);
+  useGameSounds(game, me);
   const reactions = useReactions(backend, code, online, seats);
 
   /** Back to the main menu. A host leaving ends the game for everyone. */

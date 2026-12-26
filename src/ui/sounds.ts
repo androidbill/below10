@@ -1,9 +1,17 @@
 /** Short effects made with the Web Audio API, so there are no files to download and they work offline. */
-export type Sound = 'deal' | 'play' | 'pair' | 'triple' | 'declare' | 'roundOver' | 'win' | 'pop';
+export type Sound = 'deal' | 'play' | 'pair' | 'triple' | 'declare' | 'roundOver' | 'win' | 'pop' | 'yourTurn' | 'tick' | 'caught' | 'out';
 
 const KEY = 'b10-sound';
 export const soundOn = () => localStorage.getItem(KEY) !== 'off';
 export const setSoundOn = (on: boolean) => localStorage.setItem(KEY, on ? 'on' : 'off');
+
+const BUZZ_KEY = 'b10-buzz';
+export const buzzOn = () => localStorage.getItem(BUZZ_KEY) !== 'off';
+export const setBuzzOn = (on: boolean) => localStorage.setItem(BUZZ_KEY, on ? 'on' : 'off');
+/** iPhones don't let web apps vibrate, so this does nothing there. */
+export const buzz = (pattern: number | number[]) => { if (buzzOn()) navigator.vibrate?.(pattern); };
+/** The sound device, once a touch has woken it. */
+export const audio = () => (context?.state === 'running' ? context : null);
 
 let context: AudioContext | null = null;
 
@@ -106,7 +114,18 @@ function flute(ctx: AudioContext, at: number, pitch: number, length: number) {
 
 const EFFECTS: Record<Sound, (ctx: AudioContext, at: number) => void> = {
   pop: (ctx, at) => { tone(ctx, at, 520, 0.07, 0.14, 'sine'); tone(ctx, at + 0.05, 780, 0.1, 0.14, 'sine'); },
-  deal: (ctx, at) => { for (let i = 0; i < 7; i++) flick(ctx, at + i * 0.09); },
+  // A riffle shuffle, then seven cards going out.
+  deal: (ctx, at) => {
+    for (let i = 0; i < 16; i++) flick(ctx, at + i * 0.028, 0.14 + i * 0.008);
+    for (let i = 0; i < 7; i++) flick(ctx, at + 0.62 + i * 0.13);
+  },
+  yourTurn: (ctx, at) => { tone(ctx, at, 880, 0.18, 0.22, 'sine'); tone(ctx, at + 0.14, 1320, 0.35, 0.22, 'sine'); },
+  tick: (ctx, at) => { tone(ctx, at, 1500, 0.05, 0.2, 'square'); },
+  // The sad trombone.
+  caught: (ctx, at) => {
+    [[0, 311, 0.32], [0.36, 293, 0.32], [0.72, 277, 0.32], [1.08, 261, 1.0]].forEach(([start, pitch, length]) => trumpet(ctx, at + start, pitch, length));
+  },
+  out: (ctx, at) => { tone(ctx, at, 150, 0.5, 0.35, 'sawtooth'); tone(ctx, at + 0.12, 98, 0.7, 0.35, 'sawtooth'); },
   play: (ctx, at) => { flick(ctx, at, 0.5); tone(ctx, at, 180, 0.09, 0.12, 'sine'); },
   pair: (ctx, at) => { flick(ctx, at); flick(ctx, at + 0.09); tone(ctx, at + 0.1, 660, 0.14); tone(ctx, at + 0.22, 880, 0.2); },
   triple: (ctx, at) => { [0, 0.08, 0.16].forEach((d) => flick(ctx, at + d)); [660, 880, 1175].forEach((f, i) => tone(ctx, at + 0.18 + i * 0.11, f, 0.22)); },

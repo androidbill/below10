@@ -14,7 +14,7 @@ const spot = (el: Element) => {
  * Slides every `[data-card]` from where it was to where it is now. A card that
  * wasn't on screen flies in from the `[data-origin]` named by `originOf`.
  */
-export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el: HTMLElement) => string | null) {
+export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el: HTMLElement) => string | null, dealing = false) {
   const seen = useRef(new Map<string, { x: number; y: number; pass: number }>());
   const pass = useRef(0);
 
@@ -48,7 +48,7 @@ export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el
           { translate: `${(from.x - to.x) / zoom}px ${(from.y - to.y) / zoom}px`, rotate: arriving ? 'y 90deg' : '0deg' },
           { translate: '0px 0px', rotate: arriving ? 'y 0deg' : '0deg' },
         ],
-        { duration: arriving ? 380 : 280, easing: EASE, delay: arriving ? dealt++ * 60 : 0, fill: 'backwards' },
+        { duration: arriving ? 380 : 280, easing: EASE, delay: arriving ? (dealing ? 620 + dealt++ * 130 : dealt++ * 60) : 0, fill: 'backwards' },
       );
       move.id = 'move';
       move.onfinish = () => { el.style.zIndex = ''; };
@@ -58,7 +58,7 @@ export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el
 }
 
 /** Sends a face-down (or copied) card from one place to another, for moves into hidden hands. */
-export function flyGhost(from: Element | null, to: Element | null, face: Element | null) {
+export function flyGhost(from: Element | null, to: Element | null, face: Element | null, delay = 0) {
   if (!from || !to || calm()) return;
   const a = from.getBoundingClientRect();
   const b = to.getBoundingClientRect();
@@ -73,6 +73,6 @@ export function flyGhost(from: Element | null, to: Element | null, face: Element
       { translate: '0px 0px', scale: 1, opacity: 1 },
       { translate: `${(b.left + b.width / 2 - a.left - a.width / 2) / zoom}px ${(b.top + b.height / 2 - a.top - a.height / 2) / zoom}px`, scale: 0.45, opacity: 0.3 },
     ],
-    { duration: 420, easing: EASE },
+    { duration: 420, easing: EASE, delay, fill: 'both' },
   ).onfinish = () => ghost.remove();
 }

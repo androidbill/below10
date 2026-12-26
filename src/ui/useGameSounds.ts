@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { PublicState } from '../net/room';
-import { play } from './sounds';
+import { buzz, play } from './sounds';
 
 /** Deals and throws, heard by everyone at the table. The results screen makes its own sounds. */
-export function useGameSounds(game: PublicState | null) {
+export function useGameSounds(game: PublicState | null, me: string) {
   const last = useRef<PublicState | null>(null);
   useEffect(() => {
     const before = last.current;
@@ -16,5 +16,10 @@ export function useGameSounds(game: PublicState | null) {
     else if (before && thrown.length && thrown.join() !== before.lastThrow.join()) {
       play(thrown.length > 2 ? 'triple' : thrown.length === 2 ? 'pair' : 'play');
     }
-  }, [game]);
+    // A nudge when play reaches you, unless the deal is still being heard.
+    if (before && !dealt && game.status === 'playing' && game.turnId === me && before.turnId !== me) {
+      play('yourTurn', 0.35);
+      buzz([120, 70, 120]);
+    }
+  }, [game, me]);
 }

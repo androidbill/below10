@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { DECLARE_MAX, PENALTY, SCORE_LIMIT, TURNS_EACH } from '../game/engine';
 import { APP_NAME, APP_VERSION, install, isApple, isInstalled, refresh, shareApp } from './device';
-import { play, setSoundOn, soundOn } from './sounds';
+import { musicOn, setMusicOn } from './music';
+import { buzz, buzzOn, play, setBuzzOn, setSoundOn, soundOn } from './sounds';
 import { screenReport } from './tablet';
 import { CARD_BACKS, THEMES, type ThemeId, applyBack, applyTheme, savedBack, savedTheme } from './theme';
 
@@ -15,6 +16,10 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
   const chooseBack = (id: string) => { applyBack(id); setBack(id); };
   const [shareNote, setShareNote] = useState('');
   const [sound, setSound] = useState(soundOn);
+  const [music, setMusic] = useState(musicOn);
+  const [vibrate, setVibrate] = useState(buzzOn);
+  const toggleMusic = () => { setMusicOn(!music); setMusic(!music); };
+  const toggleVibrate = () => { setBuzzOn(!vibrate); setVibrate(!vibrate); if (!vibrate) buzz(80); };
   const toggleSound = () => { setSoundOn(!sound); setSound(!sound); if (!sound) play('play'); };
   const share = async () => {
     const outcome = await shareApp();
@@ -34,6 +39,8 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <button onClick={() => setPanel('backs')}>Card backs</button>
                 <button onClick={() => setPanel('rules')}>How to play</button>
                 <button onClick={toggleSound} aria-pressed={sound}>Sound: {sound ? 'On' : 'Off'}</button>
+                <button onClick={toggleMusic} aria-pressed={music}>Music: {music ? 'On' : 'Off'}</button>
+                {'vibrate' in navigator && <button onClick={toggleVibrate} aria-pressed={vibrate}>Vibration: {vibrate ? 'On' : 'Off'}</button>}
                 {!isInstalled() && <button onClick={async () => { if (!(await install())) setPanel('install'); else setPanel(null); }}>Install app</button>}
                 <button onClick={share}>Share</button>
                 {shareNote && <p className="small center" role="status">{shareNote}</p>}

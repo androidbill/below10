@@ -4,7 +4,8 @@ import { PENALTY, ZERO_BONUS } from '../game/engine';
 import { type PublicState, type Seat, rematchVotes } from '../net/room';
 import { CardView } from './CardView';
 import { calm } from './motion';
-import { play } from './sounds';
+import { Burst, CountUp, useMoment } from './effects';
+import { buzz, play } from './sounds';
 
 const SPLASH_MS = 1300;
 /** Long enough to read the name and hear the flute out. */
@@ -54,16 +55,36 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
     }
     if (done && !heard.current.end) {
       heard.current.end = true;
-      // With motion turned off both arrive together, so let the declare finish first.
-      play(over ? 'win' : 'roundOver', calm() ? 0.7 : 0);
+      if (result.declarerBeaten) {
+        play('caught');
+        buzz([200, 100, 400]);
+      } else if (!over) play('roundOver', calm() ? 0.7 : 0);
     }
-  }, [done, over, result.declarer, announced]);
+  }, [done, over, result.declarer, result.declarerBeaten, announced]);
+
+  // Caught first, then anyone knocked out, then the winner.
+  const caught = useMoment(done && result.declarerBeaten ? 'caught' : null, 2300);
+  const fallen = game.players.filter((p) => p.eliminated && result.hands[p.id]).map((p) => p.name);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!done) return;
+    const wait = result.declarerBeaten ? 2300 : 0;
+    const ids = [
+      setTimeout(() => { if (fallen.length && game.format === 'match') play('out'); }, wait),
+      setTimeout(() => setReady(true), wait + (fallen.length && game.format === 'match' ? 1600 : 0)),
+    ];
+    return () => ids.forEach(clearTimeout);
+  }, [done]);
+  const knockedOut = useMoment(done && !result.declarerBeaten && fallen.length && game.format === 'match' ? 'out' : null, 1600);
+  const knockedAfter = useMoment(done && result.declarerBeaten && fallen.length && game.format === 'match' && !caught ? 'out' : null, 1600);
 
   // The winner's name fills the screen for a moment once the hands are shown.
   const [shouted, setShouted] = useState(false);
-  const shouting = over && done && !shouted && game.winners.length > 0;
+  const shouting = over && ready && !shouted && game.winners.length > 0;
   useEffect(() => {
     if (!shouting) return;
+    play('win');
+    buzz([80, 60, 80, 60, 300]);
     const id = setTimeout(() => setShouted(true), SHOUT_MS);
     return () => clearTimeout(id);
   }, [shouting]);
@@ -78,7 +99,9 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
   };
 
   return (
-    <section className="results">
+    <section className={`results${caught ? ' shake' : ''}`}>
+      {caught && <Burst kind="caught" text="CAUGHT!" note={`${declarer} got caught out: +${PENALTY}`} />}
+      {(knockedOut || knockedAfter) && <Burst kind="out" text="OUT!" note={`${fallen.join(' and ')} went over ${game.limit}`} />}
       {shown < 0 && (
         <button className="splash" onClick={() => setShown(0)}>
           <b>{result.declarer === null ? "Time's up!" : announced ? 'Hands up!' : `${declarer} ${declarer === 'You' ? 'Declare' : 'Declares'}!`}</b>
@@ -130,7 +153,7 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
               {cards && (
                 <div className={`mini${open ? ' open' : ''}`}>
                   {cards.map((c) => (open ? <CardView key={c} card={c} /> : <span key={c} className="card back" />))}
-                  <em>{open ? `= ${total(cards)}` : '= ?'}</em>
+                  <em>{open ? <>= <CountUp to={total(cards)} /></> : '= ?'}</em>
                 </div>
               )}
             </li>

@@ -166,6 +166,22 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .turn-timer span { flex: 1; text-align: left; }
 .turn-timer button { width: 60px; flex: none; padding: 10px 0; }
 
+.burst { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; pointer-events: none; }
+.burst b { font-size: min(calc(17vw / var(--z, 1)), 84px); line-height: 1; font-weight: 900; color: #ffd166; -webkit-text-stroke: 2px #3a2500; text-shadow: 0 6px 0 rgb(0 0 0 / .45), 0 0 30px rgb(255 209 102 / .7); animation: slap .45s cubic-bezier(.2, 1.6, .4, 1); }
+.burst span { font-weight: 800; background: rgb(0 0 0 / .75); color: #fff; border-radius: 12px; padding: 6px 14px; }
+.burst.caught { background: rgb(120 0 0 / .45); }
+.burst.caught b { color: #fff; -webkit-text-stroke-color: #b00020; border: 6px solid #ff2e4d; border-radius: 14px; padding: 8px 16px; rotate: -10deg; }
+.burst.out b { color: #ff6b6b; }
+.shake { animation: shake .5s linear; }
+.slam { animation: slam .35s cubic-bezier(.2, 1.5, .4, 1); }
+.others li { position: relative; }
+.others li.danger { border-color: #ff5252; animation: danger 1.3s ease-in-out infinite; }
+.me-row > span.danger b { color: #ff5252; }
+.stamp { position: absolute; top: 50%; left: 50%; translate: -50% -50%; rotate: -14deg; border: 4px solid #ff5252; color: #ff5252; border-radius: 8px; padding: 0 10px; font-size: 24px; font-weight: 900; letter-spacing: 2px; }
+@keyframes shake { 20% { translate: -9px 2px; } 40% { translate: 8px -2px; } 60% { translate: -6px 1px; } 80% { translate: 4px 0; } }
+@keyframes slam { from { scale: 1.6; rotate: -6deg; } }
+@keyframes danger { 50% { box-shadow: 0 0 14px 1px #ff5252; } }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

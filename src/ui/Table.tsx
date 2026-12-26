@@ -5,17 +5,21 @@ import { isThrow, joins } from '../game/rules';
 import type { Backend } from '../net/backend';
 import { type HandState, type PublicState, paths } from '../net/room';
 import { CardView } from './CardView';
-import { play } from './sounds';
-import { flyGhost, useCardMotion } from './motion';
+import { Burst, useMoment } from './effects';
+import { buzz, play } from './sounds';
+import { calm, flyGhost, useCardMotion } from './motion';
 import { cardsInWords, moveInWords } from './words';
 
-function Timer({ backend, deadline }: { backend: Backend; deadline: number }) {
+function Timer({ backend, deadline, mine }: { backend: Backend; deadline: number; mine: boolean }) {
   const [, tick] = useState(0);
   useEffect(() => {
     const id = setInterval(() => tick((n) => n + 1), 250);
     return () => clearInterval(id);
   }, []);
   const seconds = Math.max(0, Math.ceil((deadline - backend.now()) / 1000));
+  useEffect(() => {
+    if (mine && seconds > 0 && seconds <= 5) { play('tick'); buzz(40); }
+  }, [seconds, mine]);
   return <span className={seconds <= 5 ? 'timer low' : 'timer'}>{seconds}s</span>;
 }
 
@@ -60,10 +64,37 @@ export function Table({ backend, code, game, hand, online, reactions }: {
   // It is briefly empty when someone has taken its only card and not yet thrown.
   const pile = top >= 0 ? game.lastThrow.slice(0, top + 1) : game.pileTop == null ? [] : [game.pileTop];
 
+  // A new round: the deck shuffles and cards go round the table one at a time.
+  const fresh = !game.lastMover && game.turnNo === 1 && !game.declarer;
+  const [dealing] = useState(fresh);
+  useEffect(() => {
+    if (!dealing || calm()) return;
+    const table = root.current;
+    const deck = table?.querySelector('[data-origin="deck"]') ?? null;
+    deck?.animate(
+      [0, -9, 8, -7, 6, -4, 0].map((deg) => ({ rotate: `${deg}deg`, translate: `${deg}px 0` })),
+      { duration: 600 },
+    );
+    const seats = [...(table?.querySelectorAll('[data-origin^="seat-"]:not(.out)') ?? [])];
+    for (let card = 0; card < 7; card++) {
+      seats.forEach((seat, i) => flyGhost(deck, seat, deck, 620 + card * 130 + ((i + 1) * 130) / (seats.length + 1)));
+    }
+  }, [dealing]);
+
+  // Pairs, sets and runs get called out, and the pile takes the hit.
+  const thrown = game.lastThrow;
+  const combo = thrown.length > 1 ? thrown.join() : null;
+  const bursting = useMoment(combo, 1200);
+  const word = thrown.some((c) => rankOf(c) !== rankOf(thrown[0])) ? 'RUN!' : thrown.length === 2 ? 'PAIR!' : thrown.length === 3 ? 'TRIPLE!' : `${thrown.length} OF A KIND!`;
+
+  // Close to the match total is worth a warning glow.
+  const danger = (score: number) => game.format === 'match' && score >= game.limit * 0.8;
+  const mine = game.players.find((p) => p.id === me);
+
   useCardMotion(root, (el) => {
     if (el.closest('.hand')) return 'deck';
     return game.lastMover && game.lastMover !== me ? `seat-${game.lastMover}` : null;
-  });
+  }, dealing && fresh);
 
   // Another player's new card goes into a hand we can't see, so show it travelling there.
   const flown = useRef(game.version);
@@ -114,7 +145,8 @@ export function Table({ backend, code, game, hand, online, reactions }: {
   }
 
   return (
-    <section className="table" ref={root}>
+    <section className={`table${bursting && thrown.length > 2 ? ' shake' : ''}`} ref={root}>
+      {bursting && <Burst text={word} />}
       {called && declarer && (
         <button className="splash" onClick={() => setCalled(false)}>
           <b>{declarer.name} {declarer.name === 'You' ? 'Declare' : 'Declares'}!</b>
@@ -125,13 +157,14 @@ export function Table({ backend, code, game, hand, online, reactions }: {
         <b>Round {game.roundNo}</b>
         {game.format === 'match' && <span>to {game.limit}</span>}
         <span>Turn {game.turnNo} of {TURNS_EACH}</span>
-        {game.deadline > 0 && <Timer backend={backend} deadline={game.deadline} />}
+        {game.deadline > 0 && <Timer backend={backend} deadline={game.deadline} mine={myTurn} />}
       </header>
       <ul className="others">
         {game.players.filter((p) => p.id !== me).map((p) => {
           const move = game.moves[p.id];
           return (
-            <li key={p.id} data-origin={`seat-${p.id}`} className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}`}>
+            <li key={p.id} data-origin={`seat-${p.id}`} className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}${!p.eliminated && danger(p.score) ? ' danger' : ''}`}>
+              {p.eliminated && <strong className="stamp">OUT</strong>}
               <b><i className={online[p.id] ? 'dot on' : 'dot'} />{p.name}</b>
               <span>{p.id === game.declarer ? <b>Declared!</b> : p.eliminated ? 'Out' : <><em key={p.cards} className="bump">{p.cards}</em> cards</>}</span>
               <span className="small">{p.score} pts</span>
@@ -146,7 +179,7 @@ export function Table({ backend, code, game, hand, online, reactions }: {
         <button data-origin="deck" className={`card back${canDraw ? ' nudge' : ''}`} disabled={!canDraw} onClick={() => send({ type: 'draw', from: 'deck' })} aria-label="Draw from the deck">
           <span>{game.deckCount}</span>
         </button>
-        <div data-origin="pile" className={`pile${canDraw ? ' nudge' : ''}`}>
+        <div data-origin="pile" key={combo ?? 'single'} className={`pile${canDraw ? ' nudge' : ''}${combo ? ' slam' : ''}`}>
           {!pile.length && <span className="card empty" aria-label="The pile is empty" />}
           {pile.map((c, i) => (
             <CardView key={c} card={c} onClick={canDraw && i === pile.length - 1 ? () => send({ type: 'draw', from: 'pile' }) : undefined} />
@@ -155,7 +188,7 @@ export function Table({ backend, code, game, hand, online, reactions }: {
       </div>
       <p className="hint" role="status">{hint}</p>
       <div className="me-row">
-        <span>Your points <b>{game.players.find((p) => p.id === me)?.score ?? 0}</b></span>
+        <span className={mine && !mine.eliminated && danger(mine.score) ? 'danger' : ''}>Your points <b>{mine?.score ?? 0}</b></span>
         {reactions}
       </div>
       <div className="hand" style={{ gridTemplateColumns: cards.length > 1 ? `repeat(${cards.length - 1}, minmax(0, 50px)) 66px` : '66px' }}>
