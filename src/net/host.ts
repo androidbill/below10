@@ -12,6 +12,7 @@ export interface Host {
   setFormat(format: Format): void;
   setRules(rules: Rules): void;
   setLimit(limit: number): void;
+  setTurn(seconds: number): void;
   stop(): void;
 }
 
@@ -43,7 +44,7 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   const commit = (game: Game, freshClock = false) => {
     const sameTurn = !freshClock && state && currentPlayer(state.game) === currentPlayer(game);
     // Nobody is waiting on you in a game against bots, so it has no clock.
-    const deadline = meta.bots ? 0 : sameTurn ? state!.deadline : backend.now() + TURN_MS;
+    const deadline = meta.bots ? 0 : sameTurn ? state!.deadline : backend.now() + (meta.turn ? meta.turn * 1000 : TURN_MS);
     state = { game, deadline };
     changedAt = backend.now();
     publish();
@@ -116,6 +117,10 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     },
     setLimit: (limit) => {
       meta = { ...meta, limit };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    setTurn: (turn) => {
+      meta = { ...meta, turn };
       void backend.set(p.meta, JSON.stringify(meta));
     },
     stop: () => {

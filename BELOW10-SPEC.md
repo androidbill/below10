@@ -61,6 +61,8 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Reactions.** Six emoji buttons during a game; a tap floats that emoji, with the sender's name, on everyone's screen. Your own points are shown, centred, above the emoji buttons.
 
+**Turn timer.** In online rooms the host picks 30, 45 (default) or 60 seconds a turn. Bot games have no timer.
+
 **Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
 
 **Scoring settings** (off unless chosen)

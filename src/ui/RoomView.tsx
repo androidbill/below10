@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { MIN_PLAYERS, SCORE_LIMIT } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from '../net/backend';
-import { paths, voteAgain } from '../net/room';
+import { TURN_SECONDS, paths, voteAgain } from '../net/room';
 import { HouseRules, saveRules } from './HouseRules';
 import { MatchTotal, saveLimit } from './MatchTotal';
 import { Menu } from './Menu';
 import { Results } from './Results';
+import { TurnTimer, saveTurn } from './TurnTimer';
 import { Table } from './Table';
 import { useReactions } from './Reactions';
 import { useGameSounds } from './useGameSounds';
@@ -56,6 +57,8 @@ export function RoomView({ backend, code, onExit }: { backend: Backend; code: st
           hostId={hostId}
           format={meta.format}
           rules={meta.rules ?? CLASSIC}
+          turn={meta.turn ?? TURN_SECONDS}
+          onTurn={(s) => { saveTurn(s); host.current?.setTurn(s); }}
           limit={meta.limit ?? SCORE_LIMIT}
           onLimit={(n) => { saveLimit(n); host.current?.setLimit(n); }}
           onRules={(r) => { saveRules(r); host.current?.setRules(r); }}
@@ -97,6 +100,8 @@ function Lobby(props: {
   me: string;
   hostId: string | null;
   format: 'match' | 'single';
+  turn: number;
+  onTurn: (s: number) => void;
   limit: number;
   onLimit: (n: number) => void;
   rules: Rules;
@@ -137,13 +142,14 @@ function Lobby(props: {
             <button className={props.format === 'single' ? 'selected' : ''} onClick={() => props.onFormat('single')}>Single round</button>
           </div>
           {props.format === 'match' && <MatchTotal value={props.limit} onChange={props.onLimit} />}
+          <TurnTimer value={props.turn} onChange={props.onTurn} />
           <button className="primary" disabled={props.seats.length < MIN_PLAYERS} onClick={props.onStart}>
             {props.seats.length < MIN_PLAYERS ? 'Waiting for players…' : 'Start game'}
           </button>
         </>
       ) : (
         <>
-          <p className="center">{props.format === 'match' ? `Match to ${props.limit}` : 'Single round'}</p>
+          <p className="center">{props.format === 'match' ? `Match to ${props.limit}` : 'Single round'} · {props.turn}s turns</p>
           <p className="center">Waiting for the host to start…</p>
         </>
       )}

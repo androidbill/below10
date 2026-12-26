@@ -5,10 +5,13 @@ import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
 import { ROOM_WORDS } from './roomWords';
 
-export const TURN_MS = 30_000;
+export const TURN_CHOICES = [30, 45, 60];
+export const TURN_SECONDS = 45;
+/** The usual length of a turn, when a room hasn't chosen another. */
+export const TURN_MS = TURN_SECONDS * 1000;
 
 /** `bots` is set for a solo game against the computer. */
-export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number }
+export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number; turn?: number }
 /** `again` is the version of the finished game this player wants to replay. */
 export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */
@@ -102,7 +105,7 @@ async function takeSeat(backend: Backend, code: string, name: string) {
   await backend.set(`${paths(code).players}/${backend.uid}`, JSON.stringify(seat));
 }
 
-export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, limit = SCORE_LIMIT, random = Math.random): Promise<string> {
+export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, limit = SCORE_LIMIT, turn = TURN_SECONDS, random = Math.random): Promise<string> {
   for (let attempt = 0; attempt < 40; attempt++) {
     const code = ROOM_WORDS[Math.floor(random() * ROOM_WORDS.length)];
     const p = paths(code);
@@ -113,7 +116,7 @@ export async function createRoom(backend: Backend, name: string, rules: Rules = 
     }
     await backend.set(p.hostId, backend.uid);
     await backend.stamp(p.created);
-    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match', rules, limit } satisfies Meta));
+    await backend.set(p.meta, JSON.stringify({ status: 'lobby', format: 'match', rules, limit, turn } satisfies Meta));
     await takeSeat(backend, code, name);
     return code;
   }

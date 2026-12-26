@@ -162,6 +162,10 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 .float span { font-size: 13px; font-weight: 800; background: rgb(0 0 0 / .6); color: #fff; border-radius: 8px; padding: 1px 8px; }
 @keyframes rise { 0% { opacity: 0; transform: translateY(20px) scale(.5); } 12% { opacity: 1; transform: translateY(0) scale(1.15); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(-48vh / var(--z, 1))) scale(1); } }
 
+.turn-timer { display: flex; align-items: center; gap: 8px; }
+.turn-timer span { flex: 1; text-align: left; }
+.turn-timer button { width: 60px; flex: none; padding: 10px 0; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }
