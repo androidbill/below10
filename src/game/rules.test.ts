@@ -141,3 +141,13 @@ describe('every combination', () => {
     }
   }, 240_000);
 });
+
+describe('tally and series', () => {
+  it('records declares and counts the game won', () => {
+    let g = newGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], 'single', () => 0);
+    g = { ...g, round: { ...g.round, order: ['a', 'b'], turn: 0, hands: { a: [card(3)], b: [card(9)] } } };
+    const done = apply(g, 'a', { type: 'declare' });
+    expect(done.tally!.a).toMatchObject({ goodDeclares: 1, bestDeclare: 3, roundsWon: 1, caught: 0 });
+    expect(done.wins).toEqual({ a: 1 });
+  });
+});

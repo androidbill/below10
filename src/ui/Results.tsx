@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { total } from '../game/cards';
 import { PENALTY, ZERO_BONUS } from '../game/engine';
+import { awards } from '../game/tally';
+import { recordGame } from './stats';
 import { type PublicState, type Seat, rematchVotes } from '../net/room';
 import { CardView } from './CardView';
 import { calm } from './motion';
@@ -62,6 +64,14 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
     }
   }, [done, over, result.declarer, result.declarerBeaten, announced]);
 
+  useEffect(() => {
+    if (!over) return;
+    const mine = game.tally[me];
+    // Version and deal numbers together mark out one game on this device.
+    recordGame(`${game.players.map((p) => `${p.id}-${p.score}`).join()}:${game.version}`, game.winners.includes(me), mine?.goodDeclares ?? 0, mine?.caught ?? 0);
+  }, [over, game.version]);
+  const played = Object.values(game.wins).reduce((a, b) => a + b, 0);
+
   // Caught first, then anyone knocked out, then the winner.
   const caught = useMoment(done && result.declarerBeaten ? 'caught' : null, 2300);
   const fallen = game.players.filter((p) => p.eliminated && result.hands[p.id]).map((p) => p.name);
@@ -104,7 +114,7 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
       {(knockedOut || knockedAfter) && <Burst kind="out" text="OUT!" note={`${fallen.join(' and ')} went over ${game.limit}`} />}
       {shown < 0 && (
         <button className="splash" onClick={() => setShown(0)}>
-          <b>{result.declarer === null ? "Time's up!" : announced ? 'Hands up!' : `${declarer} ${declarer === 'You' ? 'Declare' : 'Declares'}!`}</b>
+          <b>{result.declarer === null ? "Time's up!" : announced ? 'Hands up!' : `${declarer} ${declarer.endsWith('You') ? 'Declare' : 'Declares'}!`}</b>
           <span>{result.declarer === null ? 'No turns left.' : announced ? `${declarer} declared, at ${declared}.` : `Declared at ${declared}.`}</span>
         </button>
       )}
@@ -160,6 +170,20 @@ export function Results({ game, me, isHost, solo, seats, online, onNext, onVote,
           );
         })}
       </ul>
+      {done && over && (
+        <>
+          {played > 1 && (
+            <p className="series">
+              <b>Series</b> {[...game.players].sort((a, b) => (game.wins[b.id] ?? 0) - (game.wins[a.id] ?? 0)).map((p) => `${p.name} ${game.wins[p.id] ?? 0}`).join(' · ')}
+            </p>
+          )}
+          <ul className="awards">
+            {awards(game.players, game.tally).map((a) => (
+              <li key={a.title}><i>{a.icon}</i><div><b>{a.title}</b><span>{a.who} · {a.note}</span></div></li>
+            ))}
+          </ul>
+        </>
+      )}
       {reactions}
       {!done ? (
         <button className="quiet" onClick={() => setShown(order.length)}>Skip</button>

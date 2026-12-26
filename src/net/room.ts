@@ -1,5 +1,6 @@
 import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
+import type { Tally } from '../game/tally';
 import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
@@ -37,6 +38,8 @@ export interface PublicState {
   players: (Player & { cards: number })[];
   result: RoundResult | null;
   winners: string[];
+  tally: Record<string, Tally>;
+  wins: Record<string, number>;
 }
 export interface HandState { cards: Card[]; drawnFromPile: Card | null; drawn: Card | null }
 export interface Request { v: number; nonce: number; action: Action }
@@ -80,6 +83,8 @@ export function publicState(game: Game, deadline: number): PublicState {
     players: game.players.map((p) => ({ ...p, cards: r.hands[p.id]?.length ?? 0 })),
     result: game.result,
     winners: game.winners,
+    tally: game.tally ?? {},
+    wins: game.wins ?? {},
   };
 }
 

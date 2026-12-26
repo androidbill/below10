@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { type Backend, createBackend } from '../net/backend';
 import { createRoom, joinRoom, paths } from '../net/room';
 import { SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
+import { AVATARS, saveAvatar, savedAvatar } from './avatars';
 import { BotSetup } from './BotSetup';
 import { savedRules } from './HouseRules';
 import { savedLimit } from './MatchTotal';
@@ -16,6 +17,7 @@ export function App() {
   const [room, setRoom] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [avatar, setAvatar] = useState(savedAvatar);
   const [name, setName] = useState(() => localStorage.getItem('b10-name') ?? '');
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '');
 
@@ -34,7 +36,7 @@ export function App() {
     setBusy(true);
     setError('');
     try {
-      const joined = await action(backend, who);
+      const joined = await action(backend, `${avatar} ${who}`);
       localStorage.setItem('b10-name', who);
       backend.memory.setItem('b10-room', joined);
       history.replaceState(null, '', location.pathname);
@@ -53,7 +55,7 @@ export function App() {
   };
 
   const startSolo: Parameters<typeof BotSetup>[0]['onStart'] = async (level, bots, format, rules, limit) => {
-    await createSolo(solo, name.trim() || 'You', level, bots, format, rules, limit);
+    await createSolo(solo, `${avatar} ${name.trim() || 'You'}`, level, bots, format, rules, limit);
     localStorage.setItem('b10-solo', '1');
     setPlayingSolo(true);
   };
@@ -80,6 +82,11 @@ export function App() {
         Your name
         <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} />
       </label>
+      <div className="avatars" role="group" aria-label="Your avatar">
+        {AVATARS.map((a) => (
+          <button key={a} className={a === avatar ? 'selected' : ''} aria-pressed={a === avatar} onClick={() => { saveAvatar(a); setAvatar(a); }}>{a}</button>
+        ))}
+      </div>
       <button className="primary" disabled={!backend || busy} onClick={() => enter((b, who) => createRoom(b, who, savedRules(), savedLimit(), savedTurn()))}>Create room</button>
       <div className="join">
         <input aria-label="Room code" placeholder="CODE" value={code} maxLength={5} onChange={(e) => setCode(e.target.value.toUpperCase())} />

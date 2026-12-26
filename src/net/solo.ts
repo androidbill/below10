@@ -6,7 +6,7 @@ import { localBackend } from './localBackend';
 import { type Meta, type Seat, paths } from './room';
 
 export const SOLO_CODE = 'SOLO';
-const NAMES = ['Ada', 'Max', 'Kit', 'Nova', 'Rex', 'Ivy', 'Leo'];
+const NAMES = ['🦊 Ada', '🐼 Max', '🐸 Kit', '🦉 Nova', '🐯 Rex', '🐙 Ivy', '🦁 Leo'];
 
 /** Bot games are stored on this device only, so they work with no connection. */
 export const soloBackend = () => localBackend({ prefix: 'b10solo:', uid: 'you', memory: localStorage });

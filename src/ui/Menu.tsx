@@ -3,10 +3,11 @@ import { DECLARE_MAX, PENALTY, SCORE_LIMIT, TURNS_EACH } from '../game/engine';
 import { APP_NAME, APP_VERSION, install, isApple, isInstalled, refresh, shareApp } from './device';
 import { musicOn, setMusicOn } from './music';
 import { buzz, buzzOn, play, setBuzzOn, setSoundOn, soundOn } from './sounds';
+import { stats } from './stats';
 import { screenReport } from './tablet';
 import { CARD_BACKS, THEMES, type ThemeId, applyBack, applyTheme, savedBack, savedTheme } from './theme';
 
-type Panel = 'menu' | 'themes' | 'backs' | 'rules' | 'about' | 'install' | null;
+type Panel = 'menu' | 'themes' | 'backs' | 'rules' | 'about' | 'stats' | 'install' | null;
 
 export function Menu({ onLeave }: { onLeave?: () => void }) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -38,6 +39,7 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                 <button onClick={() => setPanel('themes')}>Themes</button>
                 <button onClick={() => setPanel('backs')}>Card backs</button>
                 <button onClick={() => setPanel('rules')}>How to play</button>
+                <button onClick={() => setPanel('stats')}>My stats</button>
                 <button onClick={toggleSound} aria-pressed={sound}>Sound: {sound ? 'On' : 'Off'}</button>
                 <button onClick={toggleMusic} aria-pressed={music}>Music: {music ? 'On' : 'Off'}</button>
                 {'vibrate' in navigator && <button onClick={toggleVibrate} aria-pressed={vibrate}>Vibration: {vibrate ? 'On' : 'Off'}</button>}
@@ -78,6 +80,16 @@ export function Menu({ onLeave }: { onLeave?: () => void }) {
                     </button>
                   ))}
                 </div>
+              </>
+            )}
+            {panel === 'stats' && (
+              <>
+                <h2>My stats</h2>
+                <dl className="stats">
+                  {([['Games played', stats().games], ['Games won', stats().wins], ['Win streak', stats().streak], ['Best streak', stats().best], ['Good declares', stats().declares], ['Times caught', stats().caught]] as const).map(([label, n]) => (
+                    <div key={label}><dt>{label}</dt><dd>{n}</dd></div>
+                  ))}
+                </dl>
               </>
             )}
             {panel === 'rules' && (

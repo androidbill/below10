@@ -182,6 +182,19 @@ footer { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
 @keyframes slam { from { scale: 1.6; rotate: -6deg; } }
 @keyframes danger { 50% { box-shadow: 0 0 14px 1px #ff5252; } }
 
+.avatars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.avatars button { padding: 0; height: 44px; font-size: 22px; line-height: 1; }
+.series { text-align: center; margin: 0; }
+.awards { display: flex; flex-direction: column; gap: 6px; }
+.awards li { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; animation: turn-over .4s ease-out; }
+.awards i { font-size: 28px; font-style: normal; }
+.awards div { display: flex; flex-direction: column; }
+.awards span { color: var(--muted); font-size: 14px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.stats div { display: flex; flex-direction: column-reverse; align-items: center; background: var(--panel); border-radius: 12px; padding: 10px; }
+.stats dt { color: var(--muted); font-size: 13px; }
+.stats dd { margin: 0; font-size: 28px; font-weight: 800; }
+
 /* Movement and reveal */
 button.card, span.card { transition: transform .18s ease, box-shadow .18s ease; }
 .pile { display: flex; min-width: 66px; }

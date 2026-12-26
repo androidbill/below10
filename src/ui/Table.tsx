@@ -149,7 +149,7 @@ export function Table({ backend, code, game, hand, online, reactions }: {
       {bursting && <Burst text={word} />}
       {called && declarer && (
         <button className="splash" onClick={() => setCalled(false)}>
-          <b>{declarer.name} {declarer.name === 'You' ? 'Declare' : 'Declares'}!</b>
+          <b>{declarer.name} {declarer.name.endsWith('You') ? 'Declare' : 'Declares'}!</b>
           <span>{declarer.id === me ? 'Everyone else gets one more turn.' : 'One more turn for everyone else.'}</span>
         </button>
       )}

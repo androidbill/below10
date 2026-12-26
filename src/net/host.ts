@@ -50,13 +50,35 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     publish();
   };
 
+  /** Bots have feelings about what just happened. */
+  const botsReact = (before: Game, after: Game) => {
+    const bots = seats.filter((s) => s.bot);
+    const send = (id: string | undefined, e: string) => {
+      if (id) setTimeout(() => void backend.set(`${p.online}/${id}`, JSON.stringify({ e, t: backend.now() })), 700);
+    };
+    const any = (not?: string | null) => {
+      const others = bots.filter((b) => b.id !== not);
+      return others[Math.floor(Math.random() * others.length)]?.id;
+    };
+    const result = after.status !== 'playing' && before.status === 'playing' ? after.result : null;
+    if (result?.declarer) {
+      const byBot = bots.some((b) => b.id === result.declarer);
+      if (result.declarerBeaten) {
+        send(any(result.declarer), '😂');
+        if (byBot) send(result.declarer, '😭');
+      } else if (Math.random() < 0.6) send(byBot ? result.declarer : any(), byBot ? '🔥' : '👏');
+    } else if ((after.round.lastMover === backend.uid) && (after.round.moves[backend.uid]?.threw.length ?? 0) > 2 && before.round.turn !== after.round.turn) {
+      send(any(), '😮');
+    }
+  };
+
   const begin = (waiting = seats) => {
     const table = waiting.slice(0, maxPlayers(meta.rules));
     if (table.length < 2) return;
     const version = state?.game.version ?? 0;
     meta = { ...meta, status: 'started' };
     void backend.set(p.meta, JSON.stringify(meta));
-    commit(newGame(table, meta.format, Math.random, version, meta.rules, meta.limit), true);
+    commit({ ...newGame(table, meta.format, Math.random, version, meta.rules, meta.limit), wins: state?.game.wins }, true);
   };
 
   const rematch = () => {
@@ -79,7 +101,9 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
       const request = JSON.parse(json) as Request;
       if (request.v !== state.game.version) continue;
       try {
-        commit(apply(state.game, playerId, request.action));
+        const before = state.game;
+        commit(apply(before, playerId, request.action));
+        if (meta.bots) botsReact(before, state.game);
       } catch (error) {
         console.warn('Refused move', error);
       }
@@ -95,6 +119,7 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
       const watching = game.round.order.includes(backend.uid);
       if (backend.now() - changedAt < (watching ? 900 : 300)) return;
       commit(apply(game, id, chooseAction(botView(game), meta.bots)));
+      botsReact(game, state!.game);
     } else if (deadline && backend.now() > deadline) {
       commit(autoPlay(game), true);
     }

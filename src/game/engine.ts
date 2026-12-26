@@ -9,6 +9,8 @@ export const SCORE_LIMIT = 50;
 export const TURNS_EACH = 12;
 export const MIN_PLAYERS = 2;
 
+import { NO_TALLY, type Tally } from './tally';
+
 export type Format = 'match' | 'single';
 export type Action =
   | { type: 'declare' }
@@ -62,6 +64,9 @@ export interface Game {
   round: Round;
   result: RoundResult | null;
   winners: string[];
+  tally?: Record<string, Tally>;
+  /** Games won by each player since this table first sat down. */
+  wins?: Record<string, number>;
 }
 
 type Random = () => number;
@@ -157,8 +162,22 @@ function finishRound(game: Game, declarer: string | null): Game {
     }
   }
 
+  const tally = { ...game.tally };
+  for (const id of order) {
+    const t = { ...NO_TALLY, ...tally[id] };
+    if (winners.includes(id)) t.roundsWon++;
+    if (id === declarer && declarerBeaten) t.caught++;
+    if (id === declarer && !declarerBeaten) {
+      t.goodDeclares++;
+      t.bestDeclare = Math.min(t.bestDeclare ?? totals[id], totals[id]);
+    }
+    tally[id] = t;
+  }
+  const wins = { ...game.wins };
+  if (status === 'matchOver') for (const id of matchWinners) wins[id] = (wins[id] ?? 0) + 1;
+
   return {
-    ...game, players, status, winners: matchWinners,
+    ...game, players, status, tally, wins, winners: matchWinners,
     result: { declarer, declarerBeaten, winners, hands, added },
   };
 }
@@ -209,8 +228,10 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
       card = taken.card;
       next = { ...taken.round, drawnFromPile: null };
     }
+    const t = { ...NO_TALLY, ...game.tally?.[playerId] };
     return {
       ...game, version,
+      tally: action.from === 'pile' ? { ...game.tally, [playerId]: { ...t, fromPile: t.fromPile + 1 } } : game.tally,
       round: {
         ...next, phase: 'throw', drawn: card,
         moves: { ...round.moves, [playerId]: { from: action.from, took: next.drawnFromPile, threw: [] } },
@@ -242,7 +263,11 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     lastMover: playerId,
     known: { ...round.known, [playerId]: (round.known?.[playerId] ?? []).filter((c) => !cards.includes(c)) },
   };
-  const moved: Game = { ...game, version, round: after };
+  const mine = { ...NO_TALLY, ...game.tally?.[playerId] };
+  const moved: Game = {
+    ...game, version, round: after,
+    tally: { ...game.tally, [playerId]: { ...mine, biggestThrow: Math.max(mine.biggestThrow, cards.length) } },
+  };
   const up = after.order[after.turn];
   // The last turns end when play gets back to whoever declared, however many turns have been taken.
   if (after.declared) return lastTurnAfter(moved, round.turn);
