@@ -12,6 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^6.0.0",
+    "@fontsource-variable/outfit": "^6.0.0",
     "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

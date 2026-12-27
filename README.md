@@ -2,6 +2,12 @@
 
 A seven-card "get low and declare" card game for 2 to 6 players. The rules and design are in [BELOW10-SPEC.md](BELOW10-SPEC.md).
 
+## What's in it
+
+- **The Tour:** eight tables to win in order, each with its own opponents, rules and felt, and up to three stars.
+- **Levels:** games earn XP, which opens new card backs and table felts.
+- **Play with friends** by room code or link, and **quick games** against bots that work offline.
+
 ## Run it
 
 ```powershell
@@ -39,7 +45,8 @@ node --env-file=.env.local scripts/check-rules.mjs
 
 - `src/game` — rules, with tests
 - `src/net` — rooms, host dealing, test-mode and Firebase storage
-- `src/ui` — screens and themes
+- `src/ui` — screens, effects, sound, levels and the tour
+- `src/ui/art` — card faces, characters and icons, all drawn as vectors
 
 ## Versions
 

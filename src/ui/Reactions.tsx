@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Backend } from '../net/backend';
 import { paths } from '../net/room';
+import { Icon } from './art/Icon';
+import { plainName } from './players';
 import { play } from './sounds';
 
 const EMOJIS = ['👏', '🔥', '😮', '😂', '😭', '👍'];
@@ -13,11 +15,29 @@ const WAIT_MS = 1200;
  */
 function parse(value: string): { e: string; t: number } | null {
   if (!value.startsWith('{')) return null;
-  const { e, t } = JSON.parse(value) as { e: string; t: number };
-  return EMOJIS.includes(e) ? { e, t } : null;
+  try {
+    const { e, t } = JSON.parse(value) as { e: string; t: number };
+    return EMOJIS.includes(e) ? { e, t } : null;
+  } catch {
+    return null;
+  }
 }
 
 interface Float { key: string; emoji: string; who: string; left: number }
+
+function Tray({ send }: { send: (emoji: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="react">
+      {open && (
+        <div className="react-tray" role="group" aria-label="React">
+          {EMOJIS.map((e) => <button key={e} onClick={() => { send(e); setOpen(false); }} aria-label={`React ${e}`}>{e}</button>)}
+        </div>
+      )}
+      <button className="round" aria-label="Reactions" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="smile" /></button>
+    </div>
+  );
+}
 
 export function useReactions(backend: Backend, code: string, online: Record<string, string>, seats: { id: string; name: string }[]) {
   const [floats, setFloats] = useState<Float[]>([]);
@@ -37,7 +57,7 @@ export function useReactions(backend: Backend, code: string, online: Record<stri
       const float = {
         key: `${id}-${reaction.t}`,
         emoji: reaction.e,
-        who: id === backend.uid ? 'You' : seats.find((s) => s.id === id)?.name ?? '',
+        who: id === backend.uid ? 'You' : plainName(seats.find((s) => s.id === id)?.name ?? ''),
         left: 12 + Math.random() * 64,
       };
       setFloats((all) => [...all, float]);
@@ -53,11 +73,7 @@ export function useReactions(backend: Backend, code: string, online: Record<stri
     void backend.set(`${paths(code).online}/${backend.uid}`, JSON.stringify({ e: emoji, t: now }));
   };
 
-  const bar = (
-    <div className="react-bar" role="group" aria-label="React">
-      {EMOJIS.map((e) => <button key={e} onClick={() => react(e)} aria-label={`React ${e}`}>{e}</button>)}
-    </div>
-  );
+  const bar = <Tray send={react} />;
   const layer = (
     <div className="floats" aria-live="polite">
       {floats.map((f) => (

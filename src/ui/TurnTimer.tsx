@@ -10,10 +10,10 @@ export const saveTurn = (seconds: number) => localStorage.setItem(KEY, String(se
 /** How long each player has for a turn in an online room. */
 export function TurnTimer({ value, onChange }: { value: number; onChange: (seconds: number) => void }) {
   return (
-    <div className="turn-timer" role="group" aria-label="Turn timer">
+    <div className="turn-timer panel" role="group" aria-label="Turn timer">
       <span>Turn timer</span>
       {TURN_CHOICES.map((s) => (
-        <button key={s} className={s === value ? 'selected' : ''} aria-pressed={s === value} onClick={() => onChange(s)}>{s}s</button>
+        <button key={s} className={s === value ? 'chip on' : 'chip'} aria-pressed={s === value} onClick={() => onChange(s)}>{s}s</button>
       ))}
     </div>
   );

@@ -1,20 +1,22 @@
-import { type Card, RANKS, SUITS, isJoker, label, rankOf, suitOf } from '../game/cards';
-import { CardArt, hasArt } from './CardArt';
+import type { CSSProperties } from 'react';
+import { type Card, label } from '../game/cards';
+import { CardFace } from './art/CardFace';
 
-export function CardView({ card, selected, fresh, onClick }: { card: Card; selected?: boolean; fresh?: boolean; onClick?: () => void }) {
-  const red = suitOf(card) === 1 || suitOf(card) === 2;
-  const joker = isJoker(card);
-  const className = `card${red ? ' red' : ''}${joker ? ' joker' : ''}${selected ? ' selected' : ''}`;
-  const face = (
+export function CardView({ card, selected, fresh, onClick, style }: {
+  card: Card; selected?: boolean; fresh?: boolean; onClick?: () => void; style?: CSSProperties;
+}) {
+  const className = `card face${selected ? ' selected' : ''}`;
+  const inner = (
     <>
-      <span className="corner">{joker ? <>JK</> : <>{RANKS[rankOf(card)]}<br />{SUITS[suitOf(card)]}</>}</span>
-      {hasArt(rankOf(card)) ? <CardArt rank={rankOf(card)} /> : <span className="pip">{SUITS[suitOf(card)]}</span>}
+      <CardFace card={card} />
       {fresh && <span className="new">NEW</span>}
     </>
   );
   return onClick ? (
-    <button className={className} data-card={card} onClick={onClick} aria-pressed={selected} aria-label={label(card)}>{face}</button>
+    <button type="button" className={className} style={style} data-card={card} onClick={onClick} aria-pressed={selected} aria-label={label(card)}>{inner}</button>
   ) : (
-    <span className={className} data-card={card} role="img" aria-label={label(card)}>{face}</span>
+    <span className={className} style={style} data-card={card} role="img" aria-label={label(card)}>{inner}</span>
   );
 }
+
+export const CardBack = () => <span className="card back" aria-hidden="true" />;

@@ -1,75 +1,91 @@
-type Mode = 'dark' | 'light';
+/** Table felts and card backs. New ones open up as your level rises. */
+import { SUIT_PATHS } from './art/suits';
 
-// id, name, then: background, panel, border, text, quiet text, accent, text on the accent.
-const make = (id: string, name: string, mode: Mode, bg: string, panel: string, line: string, text: string, muted: string, accent: string, onAccent: string) =>
-  ({ id, name, mode, bg, panel, line, text, muted, accent, onAccent });
+export interface Felt { id: string; name: string; level: number; light: string; base: string; dark: string; room: string; accent: string }
 
-export const THEMES = [
-  make('midnight', 'Midnight', 'dark', '#12131c', '#1d1f2d', '#353850', '#f1f0f7', '#9b9db5', '#7c6cff', '#ffffff'),
-  make('felt', 'Card table', 'dark', '#0d2b22', '#143a2f', '#2d5c4c', '#f2f4ea', '#a6bfb2', '#e8b04a', '#23180a'),
-  make('ember', 'Ember', 'dark', '#1d1214', '#2c1b1e', '#52343a', '#fbeee9', '#c0a09b', '#ff7a59', '#2a0f08'),
-  make('goldrush', 'Goldrush', 'dark', '#17130a', '#252011', '#4d421c', '#fff6d6', '#c3b27c', '#ffcc1f', '#241b00'),
-  make('crimson', 'Crimson Pulse', 'dark', '#16090c', '#261015', '#521f2a', '#ffecef', '#c6939c', '#ff2e4d', '#ffffff'),
-  make('ocean', 'Deep Ocean', 'dark', '#071722', '#0e2535', '#1f4761', '#e8f6fc', '#8fb3c7', '#22c3e6', '#032530'),
-  make('neon', 'Neon Night', 'dark', '#0b0814', '#171128', '#3a2a5c', '#f7efff', '#ab9ac8', '#ff3fd0', '#24001c'),
-  make('emerald', 'Emerald City', 'dark', '#06140e', '#0d2418', '#1f4a32', '#e9fbf1', '#8fbba3', '#2ee58a', '#022814'),
-  make('royal', 'Royal Purple', 'dark', '#130a20', '#211336', '#432a66', '#f4eeff', '#b3a0d1', '#b47cff', '#1c0838'),
-  make('steel', 'Steel', 'dark', '#101214', '#1b1f23', '#363d44', '#eef1f4', '#98a3ad', '#a9bccd', '#101820'),
+const felt = (id: string, name: string, level: number, light: string, base: string, dark: string, room: string, accent = '#e9c46a'): Felt =>
+  ({ id, name, level, light, base, dark, room, accent });
 
-  make('daylight', 'Daylight', 'light', '#f3efe6', '#ffffff', '#cfc8b8', '#232433', '#6a6b7c', '#3b5bdb', '#ffffff'),
-  make('sunshine', 'Sunshine', 'light', '#fff7d1', '#fffdf0', '#e8d27a', '#2f2705', '#7a6a22', '#f2b600', '#2b2000'),
-  make('rose', 'Crimson Light', 'light', '#fff0f1', '#ffffff', '#f0c2c8', '#3a0d14', '#8d505a', '#d10f33', '#ffffff'),
-  make('sky', 'Blue Sky', 'light', '#e8f5ff', '#ffffff', '#b6d8f2', '#0d2438', '#4d6d88', '#0b74d1', '#ffffff'),
-  make('mint', 'Fresh Mint', 'light', '#e9faf1', '#ffffff', '#b4e2c8', '#0d2e1e', '#47705b', '#0d8a53', '#ffffff'),
-  make('lavender', 'Lavender', 'light', '#f3eefd', '#ffffff', '#d4c5f1', '#241542', '#6a5a8c', '#7a42d6', '#ffffff'),
-  make('peach', 'Peach', 'light', '#fff1e8', '#ffffff', '#f3cdb5', '#3b1c0b', '#8b604a', '#d9560f', '#ffffff'),
-  make('paper', 'Newsprint', 'light', '#f4f4f2', '#ffffff', '#c9c9c4', '#161616', '#62625e', '#222222', '#ffffff'),
-];
-export type ThemeId = string;
-
-export const CARD_BACKS = [
-  { id: 'stripes', name: 'Stripes' },
-  { id: 'checks', name: 'Checks' },
-  { id: 'dots', name: 'Polka dots' },
-  { id: 'diamonds', name: 'Diamonds' },
-  { id: 'waves', name: 'Zigzag' },
-  { id: 'rings', name: 'Rings' },
-  { id: 'sunburst', name: 'Sunburst' },
-  { id: 'plaid', name: 'Plaid' },
-  { id: 'fade', name: 'Fade' },
+export const FELTS: Felt[] = [
+  felt('emerald', 'Emerald', 1, '#1f8a62', '#0f5c42', '#063526', '#07140f'),
+  felt('sapphire', 'Sapphire', 1, '#2467a8', '#113f70', '#072343', '#070e1a'),
+  felt('crimson', 'Crimson', 1, '#a02c47', '#6e1830', '#3d0a19', '#15070b'),
+  felt('walnut', 'Walnut', 3, '#7a5234', '#50331f', '#2b1a0f', '#110b07'),
+  felt('indigo', 'Indigo', 5, '#4a48a8', '#2c2a70', '#161540', '#0a0a18'),
+  felt('bordeaux', 'Bordeaux', 7, '#7d2f62', '#531b41', '#2c0d23', '#12060f'),
+  felt('amethyst', 'Amethyst', 9, '#6d3fb0', '#452478', '#241043', '#0e0719'),
+  felt('obsidian', 'Obsidian', 12, '#343a46', '#1d212a', '#0c0e12', '#050507'),
 ];
 
-const DEFAULT = 'ocean';
-const find = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT)!;
+export interface Back { id: string; name: string; level: number; from: string; to: string; line: string; motif: 'lattice' | 'sun' | 'suits' | 'waves' | 'star' | 'scales' | 'crown' | 'rings' }
 
-export function savedTheme(): ThemeId {
-  const picked = localStorage.getItem('b10-picked');
-  if (picked) return find(picked).id;
-  // Older versions saved the theme on every start, so a saved Midnight was never necessarily picked.
-  const old = localStorage.getItem('b10-theme');
-  return find(old && old !== 'midnight' ? old : DEFAULT).id;
+export const BACKS: Back[] = [
+  { id: 'regal', name: 'Regal', level: 1, from: '#1b2a57', to: '#0b1230', line: '#e9c46a', motif: 'lattice' },
+  { id: 'rouge', name: 'Rouge', level: 1, from: '#9c2441', to: '#4a0c1d', line: '#f6d98a', motif: 'suits' },
+  { id: 'jade', name: 'Jade', level: 2, from: '#127259', to: '#06352a', line: '#d8efc8', motif: 'scales' },
+  { id: 'tide', name: 'Tide', level: 4, from: '#1673a3', to: '#08324f', line: '#c7ecff', motif: 'waves' },
+  { id: 'deco', name: 'Sunburst', level: 6, from: '#2b2b33', to: '#0d0d12', line: '#f0c55a', motif: 'sun' },
+  { id: 'nova', name: 'Nova', level: 8, from: '#5b2a9e', to: '#210b45', line: '#ffd6f5', motif: 'star' },
+  { id: 'halo', name: 'Halo', level: 10, from: '#e7e2d4', to: '#c3bba6', line: '#7a5b17', motif: 'rings' },
+  { id: 'crown', name: 'Crown', level: 14, from: '#c79a2e', to: '#6f4c08', line: '#fff3c4', motif: 'crown' },
+];
+
+function motif(b: Back): string {
+  const s = `stroke='${b.line}' fill='none'`;
+  switch (b.motif) {
+    case 'lattice':
+      return `<path ${s} stroke-width='.7' opacity='.55' d='${Array.from({ length: 24 }, (_, i) => `M${i * 12 - 140} 0l140 140M${i * 12} 0l-140 140`).join('')}'/>`;
+    case 'sun':
+      return Array.from({ length: 36 }, (_, i) => `<path ${s} stroke-width='${i % 2 ? 0.6 : 1.4}' opacity='.65' d='M50 70V0' transform='rotate(${i * 10} 50 70)'/>`).join('');
+    case 'suits':
+      return Array.from({ length: 30 }, (_, i) => {
+        const col = i % 5, row = Math.floor(i / 5);
+        return `<path fill='${b.line}' opacity='.28' d='${SUIT_PATHS[(col + row) % 4]}' transform='translate(${col * 20 + 4} ${row * 23 + 5}) scale(.12)'/>`;
+      }).join('');
+    case 'waves':
+      return Array.from({ length: 15 }, (_, i) => `<path ${s} stroke-width='1.2' opacity='.55' d='M0 ${i * 10}q12.5 -9 25 0t25 0t25 0t25 0'/>`).join('');
+    case 'star':
+      return Array.from({ length: 12 }, (_, i) => `<path ${s} stroke-width='.8' opacity='.6' d='M50 70L44 40L50 8L56 40Z' transform='rotate(${i * 30} 50 70)'/>`).join('');
+    case 'scales':
+      return Array.from({ length: 80 }, (_, i) => {
+        const col = i % 6, row = Math.floor(i / 6);
+        return `<circle ${s} stroke-width='.8' opacity='.45' cx='${col * 20 + (row % 2) * 10}' cy='${row * 11}' r='10'/>`;
+      }).join('');
+    case 'rings':
+      return Array.from({ length: 9 }, (_, i) => `<circle ${s} stroke-width='.9' opacity='.6' cx='50' cy='70' r='${i * 8 + 8}'/>`).join('');
+    case 'crown':
+      return `<path ${s} stroke-width='.7' opacity='.45' d='${Array.from({ length: 20 }, (_, i) => `M0 ${i * 9 - 30}l50 30 50-30`).join('')}'/>`;
+  }
 }
 
-/** Remembers a theme somebody chose, as opposed to the one they were given. */
-export const pickTheme = (id: ThemeId) => { localStorage.setItem('b10-picked', id); applyTheme(id); };
-
-export function applyTheme(id: ThemeId) {
-  const t = find(id);
-  const root = document.documentElement;
-  const vars = {
-    '--bg': t.bg, '--panel': t.panel, '--line': t.line, '--text': t.text, '--muted': t.muted,
-    '--accent': t.accent, '--on-accent': t.onAccent, '--card': t.mode === 'light' ? '#fffdf8' : '#f8f6ef',
-  };
-  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
-  root.dataset.theme = t.id;
-  root.dataset.mode = t.mode;
-  root.style.colorScheme = t.mode;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg);
+export function backImage(b: Back): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'>`
+    + `<defs><radialGradient id='g' cx='50%' cy='40%' r='75%'><stop offset='0' stop-color='${b.from}'/><stop offset='1' stop-color='${b.to}'/></radialGradient>`
+    + `<clipPath id='c'><rect x='7' y='7' width='86' height='126' rx='5'/></clipPath></defs>`
+    + `<rect width='100' height='140' fill='url(#g)'/><g clip-path='url(#c)'>${motif(b)}</g>`
+    + `<rect x='7' y='7' width='86' height='126' rx='5' fill='none' stroke='${b.line}' stroke-width='1.6'/>`
+    + `<rect x='10' y='10' width='80' height='120' rx='3' fill='none' stroke='${b.line}' stroke-width='.5'/>`
+    + `<g transform='translate(50 70)'><path d='M0 -23L20 0L0 23L-20 0Z' fill='${b.to}' stroke='${b.line}' stroke-width='1.6'/>`
+    + `<text y='6' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='17' fill='${b.line}'>10</text></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-export const savedBack = () => CARD_BACKS.find((b) => b.id === localStorage.getItem('b10-back'))?.id ?? 'stripes';
+export const findFelt = (id: string | null) => FELTS.find((f) => f.id === id) ?? FELTS[0];
+export const findBack = (id: string | null) => BACKS.find((b) => b.id === id) ?? BACKS[0];
+export const savedFelt = () => findFelt(localStorage.getItem('b10-felt')).id;
+export const savedBack = () => findBack(localStorage.getItem('b10-back')).id;
+
+/** Colours the room. `save` is off when a venue lends its own felt for the evening. */
+export function applyFelt(id: string, save = false) {
+  const f = findFelt(id);
+  const style = document.documentElement.style;
+  for (const [name, value] of Object.entries({ '--felt-light': f.light, '--felt': f.base, '--felt-dark': f.dark, '--room': f.room })) style.setProperty(name, value);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', f.room);
+  if (save) localStorage.setItem('b10-felt', f.id);
+}
 
 export function applyBack(id: string) {
-  document.documentElement.dataset.back = id;
-  localStorage.setItem('b10-back', id);
+  const b = findBack(id);
+  document.documentElement.style.setProperty('--back', backImage(b));
+  localStorage.setItem('b10-back', b.id);
 }

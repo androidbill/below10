@@ -8,7 +8,7 @@ export interface ResultCard {
 }
 
 const WIDE = 1080;
-const FONT = "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif";
+const FONT = "'Outfit Variable', 'Segoe UI', system-ui, sans-serif";
 
 function draw(card: ResultCard): HTMLCanvasElement {
   const rows = card.players.length;
@@ -21,7 +21,7 @@ function draw(card: ResultCard): HTMLCanvasElement {
   const css = getComputedStyle(document.documentElement);
   const colour = (name: string) => css.getPropertyValue(name).trim();
 
-  ctx.fillStyle = colour('--bg');
+  ctx.fillStyle = colour('--room');
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = 'center';
 
@@ -30,18 +30,18 @@ function draw(card: ResultCard): HTMLCanvasElement {
     ctx.font = `${weight} ${size}px ${FONT}`;
     ctx.fillText(text, WIDE / 2, y, WIDE - 120);
   };
-  write(APP_NAME, 130, 96, colour('--accent'), 900);
+  write(APP_NAME, 130, 96, colour('--gold'), 900);
   write('🏆', 290, 130, colour('--text'));
   write(`${card.winners} ${card.players.filter((p) => p.won).length > 1 ? 'win' : 'wins'}!`, 420, 74, colour('--text'));
 
   let y = 480;
   for (const p of card.players) {
-    ctx.fillStyle = colour('--panel');
+    ctx.fillStyle = colour('--felt');
     ctx.beginPath();
     ctx.roundRect(80, y, WIDE - 160, 80, 24);
     ctx.fill();
     if (p.won) {
-      ctx.strokeStyle = colour('--accent');
+      ctx.strokeStyle = colour('--gold');
       ctx.lineWidth = 6;
       ctx.stroke();
     }

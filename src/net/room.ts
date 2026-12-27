@@ -12,7 +12,7 @@ export const TURN_SECONDS = 45;
 export const TURN_MS = TURN_SECONDS * 1000;
 
 /** `bots` is set for a solo game against the computer. */
-export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number; turn?: number }
+export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number; turn?: number; venue?: string }
 /** `again` is the version of the finished game this player wants to replay. */
 export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */

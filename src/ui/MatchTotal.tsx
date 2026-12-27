@@ -15,9 +15,9 @@ export function MatchTotal({ value, onChange }: { value: number; onChange: (valu
   const [draft, setDraft] = useState<string | null>(null);
   const set = (next: number) => onChange(Math.min(MAX, Math.max(MIN, next)));
   return (
-    <div className="match-total">
+    <div className="match-total panel">
       <span>Match total</span>
-      <button aria-label="Lower the match total" disabled={value <= MIN} onClick={() => set(value - STEP)}>−</button>
+      <button className="round" aria-label="Lower the match total" disabled={value <= MIN} onClick={() => set(value - STEP)}>−</button>
       <input
         aria-label="Match total"
         inputMode="numeric"
@@ -30,7 +30,7 @@ export function MatchTotal({ value, onChange }: { value: number; onChange: (valu
         }}
         onBlur={() => setDraft(null)}
       />
-      <button aria-label="Raise the match total" disabled={value >= MAX} onClick={() => set(value + STEP)}>+</button>
+      <button className="round" aria-label="Raise the match total" disabled={value >= MAX} onClick={() => set(value + STEP)}>+</button>
     </div>
   );
 }

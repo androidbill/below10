@@ -71,8 +71,6 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Table.** Players sit round a felt table; J, Q, K and jokers have their own emblems.
 
-**Looks.** Ten dark and eight light themes, and nine card back styles drawn in the theme's colours. Each device remembers its own.
-
 **Scoring settings** (off unless chosen)
 - Winner scores 0: a winning declare adds nothing.
 - Last chance: after a declare, everyone else gets one more turn (no further declares), then the hands are compared. The declare is shouted at the table as it happens.
@@ -91,23 +89,29 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 ## 3. Screens
 | Screen | Contents |
 |---|---|
-| Home | Name, Create room, Join room, How to play |
+| Home | Player, Continue, The Tour, Play with friends, Quick game |
+| Tour | The eight tables, their stars and locks |
+| Friends | Join with a code, or create a room |
 | Lobby | Join code, share link, players in the room, match or single round, Start (host only) |
 | Table | Your hand with its running total, other players with card counts and scores, deck, discard pile, turn timer, Declare button |
 | Round result | All hands, totals, who won, penalty, running scores |
 | Match result | Final standings, play again with the same room |
 | How to play | The rules in our own words |
-| Menu (hamburger, top right) | Themes, How to play, Leave game |
+| Menu (top right) | Sound, music, table and cards, how to play, record, leave game |
 
 **Table behaviour**
 - Draw first (tap the deck or pile), then select cards and tap Throw.
 - Only cards of the same rank can be selected together.
 - Declare is enabled only at the start of your turn with 9 or less.
 
-## Look and themes
-- Dark background by default.
-- Players choose their own theme from **Themes** in the menu. The choice is saved on their device and changes only their screen.
-- Playful and rounded, inspired by the feel of undertengame.com, but not a duplicate: our own colours, logo, card backs and layout details, and no copied art or mascot.
+## Look and progression
+- A card-club look: felt table with a wooden rim, gold details, Fraunces and Outfit type (bundled, so they work offline).
+- All art is our own vector work: card faces and court figures, twelve characters, eight card backs and icons.
+- Eight table felts. Felts and backs open with levels; each device remembers its own choice.
+- **XP and levels.** Every finished game pays XP, with extra for winning, good declares, catches and the first win of the day.
+- **The Tour.** Eight tables against set opponents and rules, opened one at a time. Up to three stars each: win; win without being caught; finish on half the match total or less.
+- Computer players have short lines of chatter.
+- Effects respect the device's reduced-motion setting.
 
 ## 4. Backend and hosting
 - **Firebase Anonymous Authentication:** gives each device an identity without a sign-up.
@@ -125,8 +129,8 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - **(proposed)** TypeScript, React and Vite.
 - Web app manifest (name "Below 10", icons, standalone display) and a service worker that caches the app files.
 - Installable. It checks for a newer version on opening and while in use, and updates itself.
-- Menu: Themes, How to play, Sound on/off, Install app, Share, Refresh, About.
-- The version number is always shown, small, at the top of the screen.
+- Menu: Sound, Music, Vibration, Table & cards, How to play, My record, Install app, Share, Refresh, About.
+- The version number is shown under About.
 - Sounds for the deal, a throw, a pair or three of a kind, a declare, the end of a round and the end of a game.
 - When a game ends, players vote to play again (shown as names and a count) or return to the main menu. The host can start with those who are ready. If the host leaves, the game ends.
 - Phone-first, portrait layout that also works on desktop.

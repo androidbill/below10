@@ -98,9 +98,9 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   const stopActions = backend.watchChildren(p.actions, (requests) => {
     for (const [playerId, json] of Object.entries(requests)) {
       if (!state || state.game.status !== 'playing') return;
-      const request = JSON.parse(json) as Request;
-      if (request.v !== state.game.version) continue;
       try {
+        const request = JSON.parse(json) as Request;
+        if (request.v !== state.game.version) continue;
         const before = state.game;
         commit(apply(before, playerId, request.action));
         if (meta.bots) botsReact(before, state.game);

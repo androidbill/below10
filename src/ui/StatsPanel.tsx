@@ -24,23 +24,22 @@ export function StatsPanel() {
   const rivals = Object.entries(s.rivals).sort((a, b) => b[1].you + b[1].them - a[1].you - a[1].them);
   return (
     <>
-      <h2>My stats</h2>
-      <div className="three">
-        {([['all', 'All'], ['online', 'With people'], ['bots', 'Vs bots']] as const).map(([id, name]) => (
-          <button key={id} className={view === id ? 'selected' : ''} aria-pressed={view === id} onClick={() => setView(id)}>{name}</button>
+      <div className="seg">
+        {([['all', 'All'], ['online', 'With friends'], ['bots', 'Vs bots']] as const).map(([id, name]) => (
+          <button key={id} className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => setView(id)}>{name}</button>
         ))}
       </div>
       <Figures b={view === 'all' ? combined(s) : s[view]} />
       {view !== 'bots' && rivals.length > 0 && (
         <>
-          <p className="group">Head to head</p>
-          <ul className="rivals">
-            {rivals.map(([name, r]) => <li key={name}><b>{name}</b><span>You {r.you} · {r.them} them</span></li>)}
+          <p className="eyebrow">Head to head</p>
+          <ul className="list">
+            {rivals.map(([name, r]) => <li key={name}><b>{name}</b><span className="muted">You {r.you} · {r.them} them</span></li>)}
           </ul>
         </>
       )}
-      <p className="group">Achievements · {Object.keys(s.earned).length} of {ACHIEVEMENTS.length}</p>
-      <ul className="awards">
+      <p className="eyebrow">Achievements · {Object.keys(s.earned).length} of {ACHIEVEMENTS.length}</p>
+      <ul className="medals">
         {ACHIEVEMENTS.map((a) => (
           <li key={a.id} className={s.earned[a.id] ? '' : 'locked'}>
             <i>{a.icon}</i>

@@ -1,5 +1,6 @@
 /** A record of this phone's games, and the achievements earned along the way. */
 import { NO_TALLY, type Tally } from '../game/tally';
+import { plainName } from './players';
 
 export interface Bucket {
   games: number; wins: number; streak: number; best: number;
@@ -23,7 +24,17 @@ export function stats(): Stats {
   const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
   // The first version kept one set of totals; those games were mostly against bots.
   const bots = saved.bots ?? (saved.games ? { games: saved.games, wins: saved.wins, streak: saved.streak, best: saved.best, declares: saved.declares, caught: saved.caught } : {});
-  return { bots: { ...EMPTY, ...bots }, online: { ...EMPTY, ...saved.online }, rivals: saved.rivals ?? {}, earned: saved.earned ?? {}, last: saved.last ?? '' };
+  return { bots: { ...EMPTY, ...bots }, online: { ...EMPTY, ...saved.online }, rivals: mergeRivals(saved.rivals ?? {}), earned: saved.earned ?? {}, last: saved.last ?? '' };
+}
+
+/** Older records kept the emoji in front of a name; fold those into the plain name. */
+function mergeRivals(saved: Stats['rivals']): Stats['rivals'] {
+  const out: Stats['rivals'] = {};
+  for (const [name, r] of Object.entries(saved)) {
+    const key = plainName(name);
+    out[key] = { you: (out[key]?.you ?? 0) + r.you, them: (out[key]?.them ?? 0) + r.them };
+  }
+  return out;
 }
 
 export interface FinishedGame {

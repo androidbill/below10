@@ -13,6 +13,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // The fonts are kept too, so the game looks the same with no connection.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png}'] },
       includeAssets: ['icon-192.png'],
       manifest: {
         name: 'Below 10',
@@ -20,8 +22,8 @@ export default defineConfig({
         description: 'Get your hand below 10, then declare.',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#071722',
-        theme_color: '#071722',
+        background_color: '#07140f',
+        theme_color: '#07140f',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

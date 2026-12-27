@@ -13,7 +13,7 @@ const card = (rank: number, suit: number) => suit * 13 + rank - 1;
 function Example({ cards, children }: { cards: Card[]; children: ReactNode }) {
   return (
     <div className="example">
-      <div className="mini">{cards.map((c) => <CardView key={c} card={c} />)}</div>
+      <div className="demo small">{cards.map((c) => <CardView key={c} card={c} />)}</div>
       <span>{children}</span>
     </div>
   );
@@ -80,7 +80,7 @@ export function HouseRules({ rules, onChange, players = 0 }: {
 
   return (
     <section className="house" aria-label="House rules">
-      <p className="small">House rules</p>
+      <p className="eyebrow">House rules</p>
       {row('decks', 'Decks', rules.decks === 2 ? '104 cards · 8 players' : '52 cards · 6 players', rules.decks,
         [[1, '1', players > 6], [2, '2']] as [Rules['decks'], string, boolean?][], (decks) => set({ decks }))}
       {row('runs', 'Runs', '3+ in a row, same suit', rules.runs, [[false, 'Off'], [true, 'On']], (runs) => set({ runs }))}
