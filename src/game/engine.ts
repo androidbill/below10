@@ -173,7 +173,7 @@ function finishRound(game: Game, declarer: string | null): Game {
   const players = game.players.map((p) => {
     if (!(p.id in added)) return p;
     const score = p.score + added[p.id];
-    return { ...p, score, eliminated: game.format === 'match' && !game.rounds && score > limitFor(game, p.id) };
+    return { ...p, score, eliminated: game.format === 'match' && !game.rounds && score >= limitFor(game, p.id) };
   });
 
   let status: Game['status'] = 'roundOver';

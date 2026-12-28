@@ -187,7 +187,7 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
   return (
     <main className={`page results${caught ? ' shake' : ''}`}>
       {caught && <Burst kind="caught" text="CAUGHT!" note={`${declarerName} got caught out: +${penalty}`} />}
-      {(knockedOut || knockedAfter) && <Burst kind="out" text="OUT!" note={`${fallen.join(' and ')} went over ${game.limit}`} />}
+      {(knockedOut || knockedAfter) && <Burst kind="out" text="OUT!" note={`${fallen.join(' and ')} reached ${game.limit}`} />}
       {shown < 0 && (
         <button className="splash" onClick={() => setShown(0)}>
           {result.declarer !== null && <Face name={player(result.declarer)?.name ?? ''} />}

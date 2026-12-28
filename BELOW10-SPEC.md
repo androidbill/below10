@@ -33,9 +33,9 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 ### Scoring a match
 - After each round, every player adds their hand total to their score.
 - A beaten declarer adds 10 more.
-- A score over 50 eliminates the player (exactly 50 stays in).
+- A score of 50 or more eliminates the player.
 - The last player left wins.
-- **(proposed)** If everyone left goes over 50 in the same round, the lowest score wins; equal scores share the win.
+- **(proposed)** If everyone left reaches 50 in the same round, the lowest score wins; equal scores share the win.
 
 ## 2. Version 1 scope
 **Online multiplayer with rooms.**
@@ -78,7 +78,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **End of a game:** the winner's name is shouted on screen for 2 seconds, with a trumpet call and confetti.
 
-**Match total.** A match puts a player out once they go over the total: 50 by default, or any number from 1 to 999.
+**Match total.** A match puts a player out once they reach the total: 50 by default, or any number from 1 to 999.
 
 **Solo play against bots** (added after the first release)
 - 1 to 5 bots (7 with two decks) at Easy, Medium or Hard, for a match or a single round.

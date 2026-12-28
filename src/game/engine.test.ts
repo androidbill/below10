@@ -82,16 +82,16 @@ describe('declaring', () => {
 });
 
 describe('match', () => {
-  it('eliminates over 50 but not at 50', () => {
+  it('eliminates at 50 but not at 49', () => {
     const g = rigged({ a: [ACE], b: [KING], c: [KING + 13] });
-    const scored = { ...g, players: g.players.map((p) => ({ ...p, score: p.id === 'b' ? 40 : p.id === 'c' ? 41 : 0 })) };
+    const scored = { ...g, players: g.players.map((p) => ({ ...p, score: p.id === 'b' ? 39 : p.id === 'c' ? 40 : 0 })) };
     const after = apply(scored, 'a', { type: 'declare' });
     expect(after.players.map((p) => p.eliminated)).toEqual([false, false, true]);
     expect(nextRound(after).round.order).not.toContain('c');
   });
   it('uses the match total that was chosen', () => {
     const g = newGame(seats, 'match', fixed, 0, undefined, 100);
-    const scored = { ...g, players: g.players.map((p) => ({ ...p, score: p.id === 'b' ? 90 : p.id === 'c' ? 91 : 0 })),
+    const scored = { ...g, players: g.players.map((p) => ({ ...p, score: p.id === 'b' ? 89 : p.id === 'c' ? 90 : 0 })),
       round: { ...g.round, order: ['a', 'b', 'c'], turn: 0, hands: { a: [ACE], b: [KING], c: [KING + 13] } } };
     const after = apply(scored, 'a', { type: 'declare' });
     expect(after.players.map((p) => p.eliminated)).toEqual([false, false, true]);
