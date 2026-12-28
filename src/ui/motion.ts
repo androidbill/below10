@@ -28,6 +28,8 @@ export function useCardMotion(root: RefObject<HTMLElement | null>, originOf: (el
       const running = el.getAnimations().filter((a) => a.id === 'move');
       const mid = running.length ? spot(el) : null;
       running.forEach((a) => a.cancel());
+      // A cancelled slide never finishes, so it can't take this off itself; left on, the card stays above its neighbours.
+      el.classList.remove('moving');
       const to = spot(el);
       const old = seen.current.get(key);
       seen.current.set(key, { ...to, pass: now });
