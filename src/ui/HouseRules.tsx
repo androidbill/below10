@@ -1,10 +1,16 @@
 import { type ReactNode, useState } from 'react';
 import { type Card, JOKERS } from '../game/cards';
-import { CLASSIC, type Rules } from '../game/rules';
+import { STANDARD, type Rules } from '../game/rules';
 import { CardView } from './CardView';
 
-const KEY = 'b10-rules';
-export const savedRules = (): Rules => ({ ...CLASSIC, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') });
+const KEY = 'b10-rules-2';
+export function savedRules(): Rules {
+  const saved = localStorage.getItem(KEY);
+  if (saved) return { ...STANDARD, ...JSON.parse(saved) };
+  // Choices saved before these rules came on by default: only decks and jokers carry over.
+  const { decks = STANDARD.decks, jokers = STANDARD.jokers } = JSON.parse(localStorage.getItem('b10-rules') ?? '{}') as Partial<Rules>;
+  return { ...STANDARD, decks, jokers };
+}
 export const saveRules = (rules: Rules) => localStorage.setItem(KEY, JSON.stringify(rules));
 
 // Card ids are suit * 13 + rank, with suits in the order spades, hearts, diamonds, clubs.
@@ -20,10 +26,10 @@ function Example({ cards, children }: { cards: Card[]; children: ReactNode }) {
 }
 
 const HELP = {
-  doubles: <p>When you declare you may double the stakes. Win and everyone else gets 10 extra points. Get caught and you take 40 instead of 20.</p>,
+  doubles: <p>When you declare you may double the stakes. Win and everyone else gets 10 extra points. Get caught and you take 20 instead of 10.</p>,
   lastTurn: <p>When someone declares, every other player still gets one more turn before the hands are compared. Nobody else can declare.</p>,
   freeWin: <p>If you declare and nobody ties or beats you, nothing is added to your score. Off, you add your hand total as usual.</p>,
-  zeroBonus: <p>Declare at 0 and win, and everyone else gets 20 points on top of their hand. A hand reaches 0 by being empty, or with jokers.</p>,
+  zeroBonus: <p>Declare at 0 and win, and everyone else gets 10 points on top of their hand. A hand reaches 0 by being empty, or with jokers.</p>,
   decks: (
     <>
       <p>One deck has 52 cards, for 2 to 6 players.</p>
@@ -87,7 +93,7 @@ export function HouseRules({ rules, onChange, players = 0 }: {
       {row('runs', 'Runs', '3+ in a row, same suit', rules.runs, [[false, 'Off'], [true, 'On']], (runs) => set({ runs }))}
       {row('jokers', 'Flip-flop jokers', 'odd lowers · even raises', rules.jokers, [[false, 'Off'], [true, 'On']], (jokers) => set({ jokers }))}
       {row('freeWin', 'Winner scores 0', 'declare and win: no points', rules.freeWin, [[false, 'Off'], [true, 'On']], (freeWin) => set({ freeWin }))}
-      {row('zeroBonus', 'Zero declare', 'declare at 0: others +20', rules.zeroBonus, [[false, 'Off'], [true, 'On']], (zeroBonus) => set({ zeroBonus }))}
+      {row('zeroBonus', 'Zero declare', 'declare at 0: others +10', rules.zeroBonus, [[false, 'Off'], [true, 'On']], (zeroBonus) => set({ zeroBonus }))}
       {row('doubles', 'Double down', 'raise the stakes on a declare', !!rules.doubles, [[false, 'Off'], [true, 'On']], (doubles) => set({ doubles }))}
       {row('lastTurn', 'Last chance', 'others get one more turn', rules.lastTurn, [[false, 'Off'], [true, 'On']], (lastTurn) => set({ lastTurn }))}
     </section>

@@ -1,7 +1,7 @@
 /** Beat opponents one after another, picking a perk after each. One loss ends the run. */
 import { shuffle } from '../game/cards';
 import { PERKS, type Perk } from '../game/perks';
-import { CLASSIC, type Rules } from '../game/rules';
+import { STANDARD, type Rules } from '../game/rules';
 import type { BotId, SoloSetup } from '../net/solo';
 
 export interface Stage { name: string; level: SoloSetup['level']; bots: BotId[]; rules?: Partial<Rules>; limit: number; boss?: Perk[]; veil?: boolean }
@@ -9,11 +9,11 @@ export interface Stage { name: string; level: SoloSetup['level']; bots: BotId[];
 export const STAGES: Stage[] = [
   { name: 'The Doorman', level: 'easy', bots: ['panda'], limit: 30 },
   { name: 'The Twins', level: 'medium', bots: ['frog', 'monkey'], limit: 30 },
-  { name: 'The Runner', level: 'medium', bots: ['fox'], rules: { runs: true }, limit: 30 },
+  { name: 'The Runner', level: 'medium', bots: ['fox'], limit: 30 },
   { name: 'The Magician', level: 'hard', bots: ['octopus'], limit: 30, boss: ['reach'] },
-  { name: 'The Pack', level: 'hard', bots: ['wolf', 'cat'], rules: { jokers: true, lastTurn: true }, limit: 30 },
-  { name: 'The Phantom', level: 'hard', bots: ['unicorn'], rules: { runs: true }, limit: 30, boss: ['armor'], veil: true },
-  { name: 'The Dragon', level: 'hard', bots: ['dragon'], rules: { runs: true, jokers: true }, limit: 40, boss: ['reach', 'armor'] },
+  { name: 'The Pack', level: 'hard', bots: ['wolf', 'cat'], rules: { jokers: true }, limit: 30 },
+  { name: 'The Phantom', level: 'hard', bots: ['unicorn'], limit: 30, boss: ['armor'], veil: true },
+  { name: 'The Dragon', level: 'hard', bots: ['dragon'], rules: { jokers: true }, limit: 40, boss: ['reach', 'armor'] },
 ];
 
 export interface Run {
@@ -40,7 +40,7 @@ export function stageSetup(r: Run): SoloSetup {
     level: s.level,
     bots: s.bots,
     format: 'match',
-    rules: { ...CLASSIC, doubles: true, ...s.rules },
+    rules: { ...STANDARD, ...s.rules },
     limit: s.limit,
     venue: `run-${r.stage}`,
     perks: { you: r.perks, ...Object.fromEntries(s.boss ? [['bot0', s.boss]] : []) },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { total } from './cards';
 import { highlight } from './highlights';
-import { type Game, apply, currentPlayer, newGame, nextRound, autoPlay } from './engine';
+import { type Game, apply, currentPlayer, newGame, nextRound, autoPlay, PENALTY } from './engine';
 import { CLASSIC } from './rules';
 
 const seats = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Ben' }];
@@ -37,7 +37,7 @@ describe('doubling', () => {
     const win = apply(rigged([0, 1], [12, 25]), 'a', { type: 'declare', double: true });
     expect(win.result!.added).toEqual({ a: 3, b: 30 });
     const caught = apply(rigged([1, 2], [0]), 'a', { type: 'declare', double: true });
-    expect(caught.result!.added.a).toBe(total([1, 2]) + 40);
+    expect(caught.result!.added.a).toBe(total([1, 2]) + 2 * PENALTY);
   });
   it('is refused where the rule is off', () => {
     const g = rigged([0], [12], { rules: CLASSIC });
@@ -50,7 +50,7 @@ describe('perks', () => {
     const high = [9, 0];
     expect(() => apply(rigged(high, [12]), 'a', { type: 'declare' })).toThrow();
     expect(apply(rigged(high, [12, 25], { perks: { a: ['reach'] } }), 'a', { type: 'declare' }).result!.declarerBeaten).toBe(false);
-    expect(apply(rigged([1], [0], { perks: { a: ['armor'] } }), 'a', { type: 'declare' }).result!.added.a).toBe(12);
+    expect(apply(rigged([1], [0], { perks: { a: ['armor'] } }), 'a', { type: 'declare' }).result!.added.a).toBe(2 + PENALTY / 2);
     const g = newGame(seats, 'match', fixed, 0, CLASSIC, 30, { perks: { a: ['headstart'] } });
     expect(g.players.map((p) => p.score)).toEqual([0, 10]);
   });

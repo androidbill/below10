@@ -3,7 +3,7 @@ import type { Card } from '../game/cards';
 import type { Tally } from '../game/tally';
 import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer, declareMax, hasPerk, limitFor } from '../game/engine';
 import type { Perk, Power } from '../game/perks';
-import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
+import { CLASSIC, STANDARD, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
 import { ROOM_WORDS } from './roomWords';
 
@@ -152,7 +152,7 @@ async function takeSeat(backend: Backend, code: string, name: string) {
   await backend.set(`${paths(code).players}/${backend.uid}`, JSON.stringify(seat));
 }
 
-export async function createRoom(backend: Backend, name: string, rules: Rules = CLASSIC, limit = SCORE_LIMIT, turn = TURN_SECONDS, random = Math.random): Promise<string> {
+export async function createRoom(backend: Backend, name: string, rules: Rules = STANDARD, limit = SCORE_LIMIT, turn = TURN_SECONDS, random = Math.random): Promise<string> {
   for (let attempt = 0; attempt < 40; attempt++) {
     const code = ROOM_WORDS[Math.floor(random() * ROOM_WORDS.length)];
     const p = paths(code);

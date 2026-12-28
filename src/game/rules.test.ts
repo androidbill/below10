@@ -77,13 +77,13 @@ describe('scoring settings', () => {
     expect(declare(CLASSIC, [card(3)], [card(9)])).toEqual({ a: 3, b: 9 });
     expect(declare({ ...CLASSIC, freeWin: true }, [card(3)], [card(9)])).toEqual({ a: 0, b: 9 });
     // Caught out, so the penalty still applies.
-    expect(declare({ ...CLASSIC, freeWin: true }, [card(9)], [card(3)])).toEqual({ a: 29, b: 3 });
+    expect(declare({ ...CLASSIC, freeWin: true }, [card(9)], [card(3)])).toEqual({ a: 19, b: 3 });
   });
   it('can punish everyone else for a winning declare at 0', () => {
     const on = { ...CLASSIC, zeroBonus: true };
-    expect(declare(on, [], [card(9)])).toEqual({ a: 0, b: 29 });
+    expect(declare(on, [], [card(9)])).toEqual({ a: 0, b: 19 });
     expect(declare(on, [card(1)], [card(9)])).toEqual({ a: 1, b: 9 });
-    expect(declare(on, [], [])).toEqual({ a: 20, b: 0 });
+    expect(declare(on, [], [])).toEqual({ a: 10, b: 0 });
   });
 });
 

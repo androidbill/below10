@@ -4,8 +4,8 @@ import { CLASSIC, type Rules, fullDeck, isSet, isThrow, maxPlayers } from './rul
 
 export const HAND_SIZE = 7;
 export const DECLARE_MAX = 9;
-export const PENALTY = 20;
-export const ZERO_BONUS = 20;
+export const PENALTY = 10;
+export const ZERO_BONUS = 10;
 /** Added to everyone else when a doubled declare comes off. */
 export const DOUBLE_BONUS = 10;
 export const SCORE_LIMIT = 50;

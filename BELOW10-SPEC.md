@@ -32,7 +32,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 ### Scoring a match
 - After each round, every player adds their hand total to their score.
-- A beaten declarer adds 20 more.
+- A beaten declarer adds 10 more.
 - A score over 50 eliminates the player (exactly 50 stays in).
 - The last player left wins.
 - **(proposed)** If everyone left goes over 50 in the same round, the lowest score wins; equal scores share the win.
@@ -50,7 +50,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - No ads.
 - Playing online needs an internet connection.
 
-**House rules** (chosen before a game, all free)
+**House rules** (chosen before a game, all free; Runs, Winner scores 0, Zero declare, Last chance and Double down start on)
 - Decks: 1 (up to 6 players) or 2 (104 cards, up to 8; five or more of a kind can go together).
 - Runs: also throw 3 or more in a row of one suit. Ace is low; no wrapping. The highest card lands on top.
 - Flip-flop jokers: 4 jokers (also with 2 decks). One, two, three or four held count -1, +4, -6, +8. A hand never counts below 0. Jokers go together but are not wild.
@@ -71,10 +71,10 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Table.** Players sit round a felt table; J, Q, K and jokers have their own emblems.
 
-**Scoring settings** (off unless chosen)
+**Scoring settings** (on unless switched off)
 - Winner scores 0: a winning declare adds nothing.
 - Last chance: after a declare, everyone else gets one more turn (no further declares), then the hands are compared. The declare is shouted at the table as it happens.
-- Zero declare: declaring at 0 and winning gives everyone else 20 points on top of their hand.
+- Zero declare: declaring at 0 and winning gives everyone else 10 points on top of their hand.
 
 **End of a game:** the winner's name is shouted on screen for 2 seconds, with a trumpet call and confetti.
 
@@ -115,7 +115,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 ## Coming back for more
 - **Daily Deal.** Cards are dealt from the day number, so everyone gets the same ones. Hard bots, a rule twist that changes daily, three rounds, lowest score wins, one try. Each round is marked won, lost or caught, for sharing. Day 1 is 27 December 2026.
-- **Double down** (house rule, off unless chosen; on in the Daily Deal, the Gauntlet and boss tables). A declarer may double: if it comes off everyone else adds 10; if caught the penalty is 40.
+- **Double down** (house rule, on unless switched off). A declarer may double: if it comes off everyone else adds 10; if caught the penalty is 20.
 - **The Gauntlet.** Seven fights against bots. After each win, pick one of three perks: long reach, thick skin, cushion, head start, sleight of hand, fresh hand, sneak a look, marked deck. One loss ends the run.
 - **Bosses.** Three more Tour tables, each against one opponent with an advantage.
 - **Missions and streak.** Three missions a day, 60 XP each. A streak counts days with a finished game and forgives one missed day.

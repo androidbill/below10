@@ -1,17 +1,15 @@
 /** The Daily Deal: everyone gets the same cards and opponents, once a day. */
-import { CLASSIC, type Rules } from '../game/rules';
+import { STANDARD, type Rules } from '../game/rules';
 import type { BotId, SoloSetup } from '../net/solo';
 import { dayNumber } from './day';
 
 export const DAILY_ROUNDS = 3;
 
 const TWISTS: { name: string; rules: Partial<Rules> }[] = [
-  { name: 'Classic', rules: {} },
-  { name: 'Runs', rules: { runs: true } },
+  { name: 'Standard', rules: {} },
   { name: 'Flip-flop jokers', rules: { jokers: true } },
-  { name: 'Last chance', rules: { lastTurn: true } },
-  { name: 'Zero declare', rules: { zeroBonus: true } },
-  { name: 'Runs and jokers', rules: { runs: true, jokers: true } },
+  { name: 'Two decks', rules: { decks: 2 } },
+  { name: 'Two decks and jokers', rules: { decks: 2, jokers: true } },
 ];
 const CASTS: BotId[][] = [
   ['fox', 'owl', 'panda'], ['wolf', 'monkey', 'cat'], ['lion', 'octopus', 'frog'],
@@ -26,7 +24,7 @@ export function dailySetup(day: number): SoloSetup {
     level: 'hard',
     bots: CASTS[Math.abs(day) % CASTS.length],
     format: 'match',
-    rules: { ...CLASSIC, doubles: true, ...twistFor(day).rules },
+    rules: { ...STANDARD, ...twistFor(day).rules },
     limit: 999,
     rounds: DAILY_ROUNDS,
     seed: day * 7919,

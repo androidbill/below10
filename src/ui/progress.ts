@@ -3,7 +3,7 @@ import type { Level } from '../game/bot';
 import { seeded, shuffle } from '../game/cards';
 import type { Perk } from '../game/perks';
 import { dayNumber } from './day';
-import { CLASSIC, type Rules } from '../game/rules';
+import { STANDARD, type Rules } from '../game/rules';
 import { NO_TALLY, type Tally } from '../game/tally';
 import type { BotId } from '../net/solo';
 
@@ -21,16 +21,16 @@ export interface Venue {
   boss?: { perks: Perk[]; veil?: boolean; twist: string };
 }
 
-const rules = (change: Partial<Rules> = {}): Rules => ({ ...CLASSIC, ...change });
+const rules = (change: Partial<Rules> = {}): Rules => ({ ...STANDARD, ...change });
 
 export const TOUR: Venue[] = [
   { id: 'kitchen', name: 'The Kitchen Table', blurb: 'Learn the ropes against one friendly face.', level: 'easy', opponents: ['frog'], limit: 30, rules: rules(), felt: 'emerald' },
   { id: 'porch', name: 'The Back Porch', blurb: 'Two easygoing regulars and a warm evening.', level: 'easy', opponents: ['panda', 'frog'], limit: 40, rules: rules(), felt: 'walnut' },
   { id: 'cafe', name: 'Corner Café', blurb: 'They watch the pile here. So should you.', level: 'medium', opponents: ['fox', 'owl'], limit: 40, rules: rules(), felt: 'bordeaux' },
-  { id: 'market', name: 'Night Market', blurb: 'Runs are on. Throw three in a row and get light.', level: 'medium', opponents: ['monkey', 'octopus', 'fox'], limit: 50, rules: rules({ runs: true }), felt: 'indigo' },
+  { id: 'market', name: 'Night Market', blurb: 'A crowded table. Throw three in a row and get light.', level: 'medium', opponents: ['monkey', 'octopus', 'fox'], limit: 50, rules: rules({ runs: true }), felt: 'indigo' },
   { id: 'river', name: 'The Riverboat', blurb: 'Flip-flop jokers. One helps, two hurt.', level: 'medium', opponents: ['wolf', 'panda', 'monkey'], limit: 50, rules: rules({ jokers: true }), felt: 'sapphire' },
-  { id: 'speakeasy', name: 'The Speakeasy', blurb: 'Sharp players, and everyone gets a last chance.', level: 'hard', opponents: ['cat', 'owl'], limit: 50, rules: rules({ lastTurn: true }), felt: 'crimson' },
-  { id: 'penthouse', name: 'The Penthouse', blurb: 'Two decks, runs, and no mercy.', level: 'hard', opponents: ['unicorn', 'lion', 'cat'], limit: 60, rules: rules({ decks: 2, runs: true }), felt: 'amethyst' },
+  { id: 'speakeasy', name: 'The Speakeasy', blurb: 'Two sharp players who miss very little.', level: 'hard', opponents: ['cat', 'owl'], limit: 50, rules: rules({ lastTurn: true }), felt: 'crimson' },
+  { id: 'penthouse', name: 'The Penthouse', blurb: 'Two decks and no mercy.', level: 'hard', opponents: ['unicorn', 'lion', 'cat'], limit: 60, rules: rules({ decks: 2, runs: true }), felt: 'amethyst' },
   { id: 'vault', name: 'The Vault', blurb: 'The final table. Beat five of the best.', level: 'hard', opponents: ['dragon', 'lion', 'wolf', 'cat', 'owl'], limit: 60, rules: rules({ decks: 2, runs: true, jokers: true, lastTurn: true }), felt: 'obsidian' },
   { id: 'magician', name: "The Magician's Parlour", blurb: 'Boss. The Magician may declare at 12.', level: 'hard', opponents: ['octopus'], limit: 40, rules: rules({ doubles: true }), felt: 'indigo', boss: { perks: ['reach'], twist: 'Declares at 12 or less' } },
   { id: 'phantom', name: 'The Phantom Room', blurb: 'Boss. Every other turn, you cannot count the cards.', level: 'hard', opponents: ['wolf'], limit: 40, rules: rules({ runs: true, doubles: true }), felt: 'obsidian', boss: { perks: ['armor'], veil: true, twist: 'Hides the card count, and pays half when caught' } },

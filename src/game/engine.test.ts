@@ -71,7 +71,7 @@ describe('declaring', () => {
     const g = apply(rigged({ a: [THREE], b: [THREE + 13], c: [KING] }), 'a', { type: 'declare' });
     expect(g.result?.declarerBeaten).toBe(true);
     expect(g.result?.winners).toEqual(['b']);
-    expect(g.players[0].score).toBe(23);
+    expect(g.players[0].score).toBe(13);
   });
   it('happens by itself for an empty hand', () => {
     let g = rigged({ a: [KING], b: [] });

@@ -7,7 +7,7 @@ export interface Rules {
   jokers: boolean;
   /** Whoever declares and wins adds nothing to their score. */
   freeWin: boolean;
-  /** Declaring at 0 and winning gives everyone else 20 extra points. */
+  /** Declaring at 0 and winning gives everyone else 10 extra points. */
   zeroBonus: boolean;
   /** After a declare, everyone else gets one more turn before the hands are compared. */
   lastTurn: boolean;
@@ -16,6 +16,8 @@ export interface Rules {
 }
 
 export const CLASSIC: Rules = { decks: 1, runs: false, jokers: false, freeWin: false, zeroBonus: false, lastTurn: false };
+/** What every game in the app starts with. CLASSIC is the bare game underneath. */
+export const STANDARD: Rules = { ...CLASSIC, runs: true, freeWin: true, zeroBonus: true, doubles: true, lastTurn: true };
 export const RUN_MIN = 3;
 
 export const maxPlayers = (rules: Rules = CLASSIC) => (rules.decks === 2 ? 8 : 6);
