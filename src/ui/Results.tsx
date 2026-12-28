@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { total } from '../game/cards';
-import { PENALTY, ZERO_BONUS } from '../game/engine';
+import { DOUBLE_BONUS, ZERO_BONUS } from '../game/engine';
+import { highlight } from '../game/highlights';
 import { awards } from '../game/tally';
 import { type PublicState, type Seat, rematchVotes } from '../net/room';
 import type { Screen } from './App';
@@ -8,25 +9,33 @@ import { Face } from './art/Avatar';
 import { Icon } from './art/Icon';
 import { CardView } from './CardView';
 import { Burst, CountUp, useMoment } from './effects';
-import { confetti, sparks } from './fx';
+import { cheer, sparks } from './fx';
+import { daily, dailyText, finishDaily, markRound, ordinal } from './daily';
+import { recordFight, run } from './gauntlet';
+import { recordLeague } from './league';
 import { calm } from './motion';
 import { plainName } from './players';
 import { type Reward, TOUR, type Venue, levelFor, rankName, recordProgress, venueOpen, progress } from './progress';
-import { shareResult } from './shareCard';
+import { type Shared, shareMoment, shareResult, shareText } from './shareCard';
 import { buzz, play } from './sounds';
 import { ACHIEVEMENTS, recordGame } from './stats';
-import { BACKS, FELTS, backImage } from './theme';
+import { BACKS, CHEERS, FACES, FELTS, backImage, savedCheer } from './theme';
 
 const SPLASH_MS = 1300;
 /** Long enough to read the name and hear the fanfare out. */
 const DECLARE_MS = 2200;
 const HAND_MS = 750;
+/** The last hand is held back for the drum roll. */
+const LAST_MS = 1500;
 
-export function Results({ game, me, isHost, level, solo, venue, seats, online, menu, onNext, onVote, onRematch, onMenu, onVenue, react }: {
+export function Results({ game, me, isHost, level, solo, mode, stage, venue, seats, online, menu, onNext, onVote, onRematch, onMenu, onVenue, react }: {
   game: PublicState;
   me: string;
   isHost: boolean;
   solo: boolean;
+  mode?: 'daily' | 'gauntlet';
+  /** Which Gauntlet fight this is. */
+  stage?: number;
   level?: 'easy' | 'medium' | 'hard';
   venue?: Venue;
   seats: (Seat & { id: string })[];
@@ -43,12 +52,14 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
   const player = (id: string) => game.players.find((p) => p.id === id);
   const name = (id: string) => (id === me ? 'You' : plainName(player(id)?.name ?? '?'));
   const winners = (ids: string[]) => `${ids.map(name).join(' and ')} ${ids.length > 1 || ids[0] === me ? 'win' : 'wins'}`;
-  const over = game.status === 'matchOver';
+  // In the Gauntlet, being put out ends the fight even if others play on.
+  const out = mode === 'gauntlet' && !!player(me)?.eliminated;
+  const over = game.status === 'matchOver' || out;
   const iWon = game.winners.includes(me);
 
-  // Hands turn over one at a time, the declarer's first.
+  // Hands turn over one at a time: the declarer's first, then from the highest down, so the threat is last.
   const order = game.players.map((p) => p.id).filter((id) => result.hands[id]);
-  order.sort((a, b) => Number(b === result.declarer) - Number(a === result.declarer));
+  order.sort((a, b) => Number(b === result.declarer) - Number(a === result.declarer) || total(result.hands[b]) - total(result.hands[a]));
   // -1 is the splash, then the number of hands showing.
   const [shown, setShown] = useState(() => (calm() && result.declarer === null ? order.length : -1));
   // With the last chance rule the declare was already called out at the table.
@@ -57,7 +68,9 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
   const done = shown >= order.length;
   useEffect(() => {
     if (done) return;
-    const wait = shown >= 0 ? HAND_MS : result.declarer === null || announced ? SPLASH_MS : DECLARE_MS;
+    const last = shown === order.length - 1 && order.length > 1;
+    const wait = shown >= 0 ? (last ? LAST_MS : HAND_MS) : result.declarer === null || announced ? SPLASH_MS : DECLARE_MS;
+    if (last && !calm()) play('drum');
     const id = setTimeout(() => setShown((n) => (calm() ? order.length : n + 1)), wait);
     return () => clearTimeout(id);
   }, [shown, done, order.length, result.declarer, announced]);
@@ -78,10 +91,21 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
         buzz([200, 100, 400]);
       } else if (!over) {
         play('roundOver', calm() ? 0.7 : 0);
-        if (result.winners.includes(me)) confetti(60);
+        if (result.winners.includes(me)) cheer(savedCheer(), 60);
       }
     }
   }, [done, over, result.declarer, result.declarerBeaten, announced]);
+
+  const [sent, setSent] = useState('');
+  const tell = async (share: () => Promise<Shared>) => {
+    const outcome = await share();
+    setSent(outcome === 'copied' ? 'Copied' : outcome === 'saved' ? 'Picture saved' : outcome === 'failed' ? "Couldn't share" : '');
+  };
+  // Filed as soon as the round ends, so leaving early doesn't lose it.
+  useEffect(() => {
+    if (mode !== 'daily') return;
+    markRound(game.roundNo, result.winners.includes(me) ? '🟩' : result.declarer === me && result.declarerBeaten ? '🟥' : '🟨');
+  }, [game.version]);
 
   const [unlocked, setUnlocked] = useState<string[]>([]);
   const [reward, setReward] = useState<Reward | null>(null);
@@ -109,8 +133,12 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
       others: named.filter((p) => p.id !== me).map((p) => ({ name: p.name, won: game.winners.includes(p.id) })),
     });
     if (fresh.length) setUnlocked(fresh);
-    const earned = recordProgress({ id, won: iWon, tally: game.tally[me], score: player(me)?.score ?? 0, limit: game.limit, venue: venue?.id });
+    const score = player(me)?.score ?? 0;
+    const earned = recordProgress({ id, won: iWon, tally: game.tally[me], score, limit: game.limit, venue: venue?.id, mode });
     if (earned) setReward(earned);
+    if (mode === 'daily') finishDaily({ score, place: 1 + game.players.filter((p) => p.score < score).length, of: game.players.length });
+    if (mode === 'gauntlet' && stage !== undefined) recordFight(stage, iWon);
+    if (!solo) recordLeague({ id: `${new Date().toDateString()}:${id}`, at: Date.now(), players: named.map((p) => p.name), winners: game.winners.map((w) => plainName(player(w)?.name ?? '?')) });
   }, [over, game.version]);
   const played = Object.values(game.wins).reduce((a, b) => a + b, 0);
 
@@ -138,7 +166,7 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
     if (iWon) {
       play('win');
       buzz([80, 60, 80, 60, 300]);
-      confetti(200);
+      cheer(savedCheer(), 200);
     } else play('roundOver');
   }, [finale]);
 
@@ -150,29 +178,33 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
     return sum < declared ? 'Lower!' : sum === declared ? 'Matched!' : '';
   };
 
+  const moment = highlight(result, (id) => (id === me ? 'You' : plainName(player(id)?.name ?? '?')));
+  const penalty = result.declarer === null ? 0 : result.added[result.declarer] - declared;
+  const today = mode === 'daily' && over ? daily() : null;
   const venueAt = venue ? TOUR.indexOf(venue) : -1;
   const nextVenue = venueAt >= 0 && venueAt < TOUR.length - 1 && venueOpen(venueAt + 1, progress().stars) ? venueAt + 1 : -1;
 
   return (
     <main className={`page results${caught ? ' shake' : ''}`}>
-      {caught && <Burst kind="caught" text="CAUGHT!" note={`${declarerName} got caught out: +${PENALTY}`} />}
+      {caught && <Burst kind="caught" text="CAUGHT!" note={`${declarerName} got caught out: +${penalty}`} />}
       {(knockedOut || knockedAfter) && <Burst kind="out" text="OUT!" note={`${fallen.join(' and ')} went over ${game.limit}`} />}
       {shown < 0 && (
         <button className="splash" onClick={() => setShown(0)}>
           {result.declarer !== null && <Face name={player(result.declarer)?.name ?? ''} />}
           <b>{result.declarer === null ? "Time's up!" : announced ? 'Hands up!' : `${declarerName} ${result.declarer === me ? 'declare' : 'declares'}!`}</b>
+          {result.doubled && <em className="doubled">Double or nothing</em>}
           <span>{result.declarer === null ? 'No turns left.' : announced ? `${declarerName} declared, at ${declared}.` : `Declared at ${declared}.`}</span>
         </button>
       )}
       {finale && (
-        <Finale game={game} me={me} venue={venue} reward={reward} unlocked={unlocked} onDone={() => setCelebrating(false)} />
+        <Finale game={game} me={me} venue={venue} mode={mode} iWon={iWon} reward={reward} unlocked={unlocked} onDone={() => setCelebrating(false)} />
       )}
 
       <header className="topbar"><span />
-        <h1>{over ? 'Final result' : `Round ${game.roundNo}`}</h1>
+        <h1>{over ? 'Final result' : game.rounds ? `Round ${game.roundNo} of ${game.rounds}` : `Round ${game.roundNo}`}</h1>
         {menu}
       </header>
-      <h2 className="verdict" role="status">{!done ? 'Who went lowest?' : over ? `${winners(game.winners)} the game!` : `${winners(result.winners)} the round`}</h2>
+      <h2 className="verdict" role="status">{!done ? 'Who went lowest?' : out && !game.winners.length ? "You're out" : over ? `${winners(game.winners)} the game!` : `${winners(result.winners)} the round`}</h2>
       <p className="muted centre">
         {!done
           ? 'Turning over the hands…'
@@ -181,9 +213,16 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
             : game.rules.zeroBonus && !result.declarerBeaten && declared === 0
               ? `${declarerName} declared at 0: everyone else gets +${ZERO_BONUS}.`
               : result.declarerBeaten
-                ? `${declarerName} declared and got caught: +${PENALTY}.`
-                : `${declarerName} declared and ${result.declarer === me ? 'were' : 'was'} lowest.`}
+                ? `${declarerName} declared and got caught: +${penalty}.`
+                : `${declarerName} declared and ${result.declarer === me ? 'were' : 'was'} lowest.${result.doubled ? ` Doubled: everyone else +${DOUBLE_BONUS}.` : ''}`}
       </p>
+
+      {done && moment && (
+        <div className="highlight">
+          <span><b>{moment.title}</b><small>{moment.note}</small></span>
+          <button className="round" aria-label="Share this moment" onClick={() => void tell(() => shareMoment(moment.title, moment.note))}><Icon name="share" /></button>
+        </div>
+      )}
 
       <ul className="reveal">
         {[...order, ...game.players.map((p) => p.id).filter((id) => !result.hands[id])].map((id, i) => {
@@ -228,10 +267,21 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
               <li key={a.title}><i>{a.icon}</i><div><b>{a.title}</b><span>{a.who} · {a.note}</span></div></li>
             ))}
           </ul>
-          <button className="btn" onClick={share}><Icon name="share" />Share result</button>
+          {today ? (
+            <>
+              {today.result && today.result !== 'quit' && (
+                <p className="centre"><span className="marks">{today.marks.join('')}</span><br />Day {today.day}: <b>{ordinal(today.result.place)} of {today.result.of}</b> with {today.result.score} points</p>
+              )}
+              <button className="btn gold" onClick={() => void tell(() => shareText(dailyText(today, location.origin + location.pathname)))}><Icon name="share" />Share my deal</button>
+            </>
+          ) : (
+            <button className="btn" onClick={share}><Icon name="share" />Share result</button>
+          )}
           {shareNote && <p className="muted centre" role="status">{shareNote}</p>}
         </>
       )}
+
+      {sent && <p className="muted centre" role="status">{sent}</p>}
 
       <div className="sticky">
         <div className="row-gap">
@@ -239,6 +289,10 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
           <div className="grow">
             {!done ? (
               <button className="btn" onClick={() => setShown(order.length)}>Skip</button>
+            ) : over && mode === 'gauntlet' ? (
+              <button className="btn gold big" onClick={() => onMenu('gauntlet')}>{run()?.offer ? 'Choose your perk' : 'Back to the Gauntlet'}</button>
+            ) : over && mode === 'daily' ? (
+              <button className="btn gold big" onClick={() => onMenu()}>Main menu</button>
             ) : over ? (
               <>
                 {venue && nextVenue >= 0 && onVenue && <button className="btn gold big" onClick={() => onVenue(nextVenue)}>Next: {TOUR[nextVenue].name}</button>}
@@ -266,16 +320,18 @@ export function Results({ game, me, isHost, level, solo, venue, seats, online, m
   );
 }
 
-function Finale({ game, me, venue, reward, unlocked, onDone }: {
+function Finale({ game, me, venue, mode, iWon, reward, unlocked, onDone }: {
   game: PublicState;
   me: string;
   venue?: Venue;
+  mode?: 'daily' | 'gauntlet';
+  iWon: boolean;
   reward: Reward | null;
   unlocked: string[];
   onDone: () => void;
 }) {
-  const iWon = game.winners.includes(me);
-  const champion = game.players.find((p) => p.id === (iWon ? me : game.winners[0]));
+  // Someone put out of a Gauntlet fight has no winner to look at yet.
+  const champion = game.players.find((p) => p.id === (iWon ? me : game.winners[0] ?? game.players.find((o) => !o.eliminated)?.id));
   const before = levelFor(reward?.before ?? 0);
   const after = levelFor(reward?.after ?? 0);
   const [filled, setFilled] = useState(false);
@@ -293,6 +349,9 @@ function Finale({ game, me, venue, reward, unlocked, onDone }: {
 
   const gifts = reward ? [...BACKS.map((b) => ({ ...b, kind: 'Card back', look: `${backImage(b)} center / cover` })), ...FELTS.map((f) => ({ ...f, kind: 'Table felt', look: `radial-gradient(circle at 50% 35%, ${f.light}, ${f.dark})` }))]
     .filter((x) => x.level > before.level && x.level <= after.level) : [];
+  // Cards and effects that levelling has just opened.
+  const also = reward ? [...FACES.map((f) => ({ ...f, kind: 'Card faces' })), ...CHEERS.map((f) => ({ ...f, kind: 'Victory effect' }))]
+    .filter((x) => 'level' in x.unlock && x.unlock.level > before.level && x.unlock.level <= after.level) : [];
   const shown = filled ? after : before;
 
   return (
@@ -302,7 +361,7 @@ function Finale({ game, me, venue, reward, unlocked, onDone }: {
           {iWon && <span className="rays" aria-hidden="true" />}
           <Face name={champion?.name ?? ''} />
         </div>
-        <h2>{iWon ? 'Victory!' : `${game.winners.map((id) => plainName(game.players.find((p) => p.id === id)?.name ?? '?')).join(' and ')} wins`}</h2>
+        <h2>{iWon ? 'Victory!' : mode === 'gauntlet' ? 'Run over' : `${game.winners.map((id) => plainName(game.players.find((p) => p.id === id)?.name ?? '?')).join(' and ')} wins`}</h2>
         {venue && <p className="muted">{venue.name}</p>}
         {venue && (
           <span className="big-stars" aria-label={`${reward?.stars ?? 0} of 3 stars`}>
@@ -321,6 +380,9 @@ function Finale({ game, me, venue, reward, unlocked, onDone }: {
         )}
         {gifts.map((g) => (
           <p key={g.kind + g.id} className="unlock"><i style={{ background: g.look }} /><span><small>{g.kind} unlocked</small><b>{g.name}</b></span></p>
+        ))}
+        {also.map((g) => (
+          <p key={g.kind + g.id} className="unlock"><em>✨</em><span><small>{g.kind} unlocked</small><b>{g.name}</b></span></p>
         ))}
         {ACHIEVEMENTS.filter((a) => unlocked.includes(a.id)).map((a) => (
           <p key={a.id} className="unlock"><em>{a.icon}</em><span><small>Achievement</small><b>{a.title}</b></span></p>

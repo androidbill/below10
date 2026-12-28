@@ -5,7 +5,11 @@ import { Icon, type IconName } from './art/Icon';
 import { CardView } from './CardView';
 import { MenuButton } from './Menu';
 import { AVATARS, type AvatarId } from './players';
-import { TOUR, levelFor, progress, rankName } from './progress';
+import { daily, ordinal, twistFor } from './daily';
+import { dayNumber } from './day';
+import { STAGES, bestRun, run } from './gauntlet';
+import { MISSION_XP, TOUR, levelFor, progress, rankName, streakNow, todaysMissions, unlockHint } from './progress';
+import { EARNED, unlocked } from './theme';
 import { RUDE_NAME, isRude } from '../net/names';
 import { Sheet } from './Sheet';
 import { play } from './sounds';
@@ -28,9 +32,16 @@ export function ProfileSheet({ name, avatar, onSave, onClose }: { name: string; 
       </label>
       {rude && <p className="error" role="alert">{RUDE_NAME}</p>}
       <div className="avatar-grid" role="group" aria-label="Your character">
-        {AVATARS.map((a) => (
-          <button key={a} className={a === face ? 'on' : ''} aria-label={a} aria-pressed={a === face} onClick={() => { play('select'); setFace(a); }}><Avatar id={a} /></button>
-        ))}
+        {AVATARS.map((a) => {
+          const locked = !!EARNED[a] && !unlocked(EARNED[a]!);
+          return (
+            <button key={a} className={a === face ? 'on' : ''} disabled={locked} aria-label={locked ? `${a}, ${unlockHint(EARNED[a]!)}` : a} aria-pressed={a === face}
+              onClick={() => { play('select'); setFace(a); }}>
+              <Avatar id={a} />
+              {locked && <small>{unlockHint(EARNED[a]!)}</small>}
+            </button>
+          );
+        })}
       </div>
       <button className="btn gold" disabled={rude} onClick={save}>Done</button>
     </Sheet>
@@ -64,8 +75,13 @@ export function Home({ name, avatar, onProfile, go, onContinue, error }: {
 }) {
   const [editing, setEditing] = useState(false);
   const [lesson, setLesson] = useState(needsLesson);
-  const [stars] = useState(() => progress().stars);
-  const cleared = TOUR.filter((v) => stars[v.id]).length;
+  const [p] = useState(progress);
+  const cleared = TOUR.filter((v) => p.stars[v.id]).length;
+  const day = dayNumber();
+  const today = daily(day);
+  const streak = streakNow(p, day);
+  const missions = todaysMissions(p, day);
+  const current = run();
 
   const tile = (icon: IconName, title: string, note: string, run: () => void, kind = '') => (
     <button className={`tile ${kind}`} onClick={() => { play('tap'); run(); }}>
@@ -75,10 +91,16 @@ export function Home({ name, avatar, onProfile, go, onContinue, error }: {
     </button>
   );
 
+  const result = today?.result;
+  const dealNote = !today ? `Day ${day} · ${twistFor(day).name} · one try`
+    : !result ? 'In progress: finish your attempt'
+      : result === 'quit' ? 'Given up. New cards tomorrow' : `${today.marks.join('')} ${ordinal(result.place)} with ${result.score} pts`;
+
   return (
     <main className="page home">
       <header className="topbar">
         <PlayerChip name={name} avatar={avatar} onClick={() => setEditing(true)} />
+        <span className={`streak${streak ? ' on' : ''}`} title="Days in a row. One missed day is forgiven."><b>🔥 {streak}</b><small>streak</small></span>
         <MenuButton />
       </header>
 
@@ -92,10 +114,24 @@ export function Home({ name, avatar, onProfile, go, onContinue, error }: {
 
       <nav className="tiles">
         {onContinue && tile('play', 'Continue', 'Your game is waiting', onContinue, 'gold')}
-        {tile('trophy', 'The Tour', cleared === TOUR.length ? 'Every table conquered' : `Next: ${TOUR[cleared]?.name ?? TOUR[0].name} · ${cleared}/${TOUR.length}`, () => go('tour'), onContinue ? '' : 'gold')}
-        {tile('people', 'Play with friends', 'Private tables with a five-letter code', () => go('friends'))}
-        {tile('bolt', 'Quick game', 'Your rules, your bots, works offline', () => go('quick'))}
+        {tile('star', 'Daily Deal', dealNote, () => go('daily'), !today && !onContinue ? 'gold' : '')}
+        {tile('trophy', 'The Tour', cleared === TOUR.length ? 'Every table conquered' : `Next: ${TOUR[cleared]?.name ?? TOUR[0].name} · ${cleared}/${TOUR.length}`, () => go('tour'))}
+        {tile('bolt', 'The Gauntlet', current && !current.over ? `Run in progress: fight ${current.stage + 1} of ${STAGES.length}` : bestRun() ? `Best run: ${bestRun()} of ${STAGES.length}` : 'Win, pick a perk, keep going', () => go('gauntlet'))}
+        {tile('people', 'Play with friends', 'Private tables and your league', () => go('friends'))}
+        {tile('play', 'Quick game', 'Your rules, your bots, works offline', () => go('quick'))}
       </nav>
+
+      <section className="panel missions" aria-label="Today's missions">
+        <p className="eyebrow">Today's missions · {MISSION_XP} XP each</p>
+        <ul>
+          {missions.map((m) => (
+            <li key={m.id} className={m.done >= m.goal ? 'done' : ''}>
+              <span>{m.text}</span>
+              <b>{m.done >= m.goal ? <Icon name="check" /> : `${m.done}/${m.goal}`}</b>
+            </li>
+          ))}
+        </ul>
+      </section>
       {error && <p className="error centre" role="alert">{error}</p>}
 
       {editing && <ProfileSheet name={name} avatar={avatar} onSave={onProfile} onClose={() => setEditing(false)} />}

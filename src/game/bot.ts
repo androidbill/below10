@@ -1,5 +1,5 @@
 import { type Card, isJoker, points, rankOf, shuffle, suitOf, total } from './cards';
-import { type Action, type Game, DECLARE_MAX, TURNS_EACH, currentPlayer } from './engine';
+import { type Action, type Game, DECLARE_MAX, TURNS_EACH, currentPlayer, declareMax } from './engine';
 import { CLASSIC, RUN_MIN, type Rules, fullDeck } from './rules';
 
 export type Level = 'easy' | 'medium' | 'hard';
@@ -21,6 +21,8 @@ export interface BotView {
   turnsLeft: number;
   /** Someone else has declared, and this is the last turn. */
   lastTurn: boolean;
+  /** The most this seat may declare with. */
+  declareMax?: number;
   /** In playing order, the next player first. `known` are cards seen being picked up. */
   others: { cards: number; known: Card[] }[];
 }
@@ -38,6 +40,7 @@ export function botView(game: Game): BotView {
     discards: r.pile,
     turnsLeft: TURNS_EACH - Math.floor(r.turnsTaken / r.order.length),
     lastTurn: !!r.declared,
+    declareMax: declareMax(game, me),
     others: after.filter((id) => id !== me).map((id) => ({ cards: r.hands[id].length, known: r.known?.[id] ?? [] })),
   };
 }
@@ -123,7 +126,7 @@ function riskOfBeingCaught(view: BotView, random: Random, trials = 200): number 
 
 function shouldDeclare(view: BotView, level: Level, random: Random): boolean {
   const sum = total(view.hand);
-  if (view.lastTurn || sum > DECLARE_MAX) return false;
+  if (view.lastTurn || sum > (view.declareMax ?? DECLARE_MAX)) return false;
   if (level === 'easy') return true;
   if (level === 'medium') return sum <= 6 || view.turnsLeft <= 2;
   // Getting caught costs a lot, so wait until it is very unlikely, unless time is nearly up.
@@ -132,7 +135,11 @@ function shouldDeclare(view: BotView, level: Level, random: Random): boolean {
 
 export function chooseAction(view: BotView, level: Level, random: Random = Math.random): Action {
   if (view.phase === 'draw') {
-    if (shouldDeclare(view, level, random)) return { type: 'declare' };
+    if (shouldDeclare(view, level, random)) {
+      // Doubling is for hands that are very nearly safe.
+      const double = !!view.rules.doubles && level !== 'easy' && total(view.hand) <= (level === 'hard' ? 2 : 1);
+      return double ? { type: 'declare', double } : { type: 'declare' };
+    }
     const top = view.pileTop;
     let takePile = false;
     if (level === 'medium') {

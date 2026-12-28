@@ -20,6 +20,7 @@ function Example({ cards, children }: { cards: Card[]; children: ReactNode }) {
 }
 
 const HELP = {
+  doubles: <p>When you declare you may double the stakes. Win and everyone else gets 10 extra points. Get caught and you take 40 instead of 20.</p>,
   lastTurn: <p>When someone declares, every other player still gets one more turn before the hands are compared. Nobody else can declare.</p>,
   freeWin: <p>If you declare and nobody ties or beats you, nothing is added to your score. Off, you add your hand total as usual.</p>,
   zeroBonus: <p>Declare at 0 and win, and everyone else gets 20 points on top of their hand. A hand reaches 0 by being empty, or with jokers.</p>,
@@ -87,6 +88,7 @@ export function HouseRules({ rules, onChange, players = 0 }: {
       {row('jokers', 'Flip-flop jokers', 'odd lowers · even raises', rules.jokers, [[false, 'Off'], [true, 'On']], (jokers) => set({ jokers }))}
       {row('freeWin', 'Winner scores 0', 'declare and win: no points', rules.freeWin, [[false, 'Off'], [true, 'On']], (freeWin) => set({ freeWin }))}
       {row('zeroBonus', 'Zero declare', 'declare at 0: others +20', rules.zeroBonus, [[false, 'Off'], [true, 'On']], (zeroBonus) => set({ zeroBonus }))}
+      {row('doubles', 'Double down', 'raise the stakes on a declare', !!rules.doubles, [[false, 'Off'], [true, 'On']], (doubles) => set({ doubles }))}
       {row('lastTurn', 'Last chance', 'others get one more turn', rules.lastTurn, [[false, 'Off'], [true, 'On']], (lastTurn) => set({ lastTurn }))}
     </section>
   );

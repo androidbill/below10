@@ -1,7 +1,8 @@
 import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
 import type { Tally } from '../game/tally';
-import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer } from '../game/engine';
+import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer, declareMax, hasPerk, limitFor } from '../game/engine';
+import type { Perk, Power } from '../game/perks';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
 import { ROOM_WORDS } from './roomWords';
@@ -12,7 +13,11 @@ export const TURN_SECONDS = 45;
 export const TURN_MS = TURN_SECONDS * 1000;
 
 /** `bots` is set for a solo game against the computer. */
-export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number; turn?: number; venue?: string }
+export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; bots?: Level; rules?: Rules; limit?: number; turn?: number; venue?: string;
+  /** The Daily Deal or a Gauntlet fight, both against bots. */
+  mode?: 'daily' | 'gauntlet'; seed?: number; rounds?: number; perks?: Record<string, Perk[]>;
+  /** Seats that hide how many cards they hold every other turn. */
+  veil?: string[] }
 /** `again` is the version of the finished game this player wants to replay. */
 export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */
@@ -34,14 +39,41 @@ export interface PublicState {
   moves: Record<string, Move>;
   /** Who has declared, while the others take their last turn. */
   declarer: string | null;
+  doubled: boolean;
+  rounds?: number;
   deckCount: number;
-  players: (Player & { cards: number })[];
+  /** `cards` is -1 while hidden. */
+  players: (Player & { cards: number; limit: number; perks: Perk[] })[];
   result: RoundResult | null;
   winners: string[];
   tally: Record<string, Tally>;
   wins: Record<string, number>;
 }
-export interface HandState { cards: Card[]; drawnFromPile: Card | null; drawn: Card | null }
+export interface HandState {
+  cards: Card[]; drawnFromPile: Card | null; drawn: Card | null;
+  declareMax?: number;
+  /** Powers that can be pressed right now. */
+  powers?: Power[];
+  peek?: { of: string; cards: Card[] } | null;
+  /** The top of the deck, for whoever may see it. */
+  next?: Card | null;
+}
+
+export function handState(game: Game, id: string): HandState {
+  const r = game.round;
+  const mine = id === currentPlayer(game);
+  const powers = (['swap', 'redeal', 'peek'] as const).filter((p) =>
+    mine && r.phase === 'draw' && hasPerk(game, id, p) && !r.used?.[id]?.includes(p) && (p !== 'redeal' || r.turnsTaken < r.order.length));
+  return {
+    cards: r.hands[id] ?? [],
+    drawnFromPile: mine ? r.drawnFromPile : null,
+    drawn: mine ? r.drawn ?? null : null,
+    declareMax: declareMax(game, id),
+    powers,
+    peek: r.peek?.by === id ? { of: r.peek.of, cards: r.hands[r.peek.of] } : null,
+    next: hasPerk(game, id, 'sight') ? r.deck[r.deck.length - 1] ?? null : null,
+  };
+}
 export interface Request { v: number; nonce: number; action: Action }
 
 export const paths = (code: string) => {
@@ -60,7 +92,7 @@ export const paths = (code: string) => {
   };
 };
 
-export function publicState(game: Game, deadline: number): PublicState {
+export function publicState(game: Game, deadline: number, veil: string[] = []): PublicState {
   const r = game.round;
   const turnId = currentPlayer(game);
   return {
@@ -79,8 +111,15 @@ export function publicState(game: Game, deadline: number): PublicState {
     lastMover: r.lastMover ?? null,
     moves: r.moves ?? {},
     declarer: r.declared ?? null,
+    doubled: !!r.doubled,
+    rounds: game.rounds,
     deckCount: r.deck.length,
-    players: game.players.map((p) => ({ ...p, cards: r.hands[p.id]?.length ?? 0 })),
+    players: game.players.map((p) => ({
+      ...p,
+      cards: veil.includes(p.id) && game.status === 'playing' && Math.floor(r.turnsTaken / r.order.length) % 2 === 1 ? -1 : r.hands[p.id]?.length ?? 0,
+      limit: limitFor(game, p.id),
+      perks: game.perks?.[p.id] ?? [],
+    })),
     result: game.result,
     winners: game.winners,
     tally: game.tally ?? {},

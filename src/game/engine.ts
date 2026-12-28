@@ -1,10 +1,13 @@
-import { type Card, points, rankOf, shuffle, total } from './cards';
+import { type Card, points, rankOf, seeded, shuffle, total } from './cards';
+import { CUSHION, HEADSTART, type Perk, type Power, REACH_MAX } from './perks';
 import { CLASSIC, type Rules, fullDeck, isSet, isThrow, maxPlayers } from './rules';
 
 export const HAND_SIZE = 7;
 export const DECLARE_MAX = 9;
 export const PENALTY = 20;
 export const ZERO_BONUS = 20;
+/** Added to everyone else when a doubled declare comes off. */
+export const DOUBLE_BONUS = 10;
 export const SCORE_LIMIT = 50;
 export const TURNS_EACH = 12;
 export const MIN_PLAYERS = 2;
@@ -13,7 +16,8 @@ import { NO_TALLY, type Tally } from './tally';
 
 export type Format = 'match' | 'single';
 export type Action =
-  | { type: 'declare' }
+  | { type: 'declare'; double?: boolean }
+  | { type: 'power'; power: Power; card?: Card }
   | { type: 'draw'; from: 'deck' | 'pile' }
   /** The last card listed ends up on top of the discard pile. */
   | { type: 'throw'; cards: Card[] };
@@ -35,6 +39,12 @@ export interface Round {
   lastMover: string | null;
   /** Who has declared, while the others take their last turn. */
   declared?: string | null;
+  /** The declarer has doubled the stakes. */
+  doubled?: boolean;
+  /** Powers already used this round. */
+  used?: Record<string, Power[]>;
+  /** Who is being shown whose hand, until their turn ends. */
+  peek?: { by: string; of: string } | null;
   /** Cards each player was seen taking from the pile and still holds. */
   known: Record<string, Card[]>;
   hands: Record<string, Card[]>;
@@ -45,6 +55,7 @@ export interface Round {
 export interface RoundResult {
   declarer: string | null;
   declarerBeaten: boolean;
+  doubled?: boolean;
   winners: string[];
   hands: Record<string, Card[]>;
   added: Record<string, number>;
@@ -67,7 +78,18 @@ export interface Game {
   tally?: Record<string, Tally>;
   /** Games won by each player since this table first sat down. */
   wins?: Record<string, number>;
+  /** Set to deal the same cards to anyone using the same number. */
+  seed?: number;
+  /** A game of this many rounds, won by the lowest score. Nobody is put out. */
+  rounds?: number;
+  perks?: Record<string, Perk[]>;
 }
+
+export const hasPerk = (game: Game, id: string, perk: Perk) => !!game.perks?.[id]?.includes(perk);
+export const declareMax = (game: Game, id: string) => (hasPerk(game, id, 'reach') ? REACH_MAX : DECLARE_MAX);
+export const limitFor = (game: Game, id: string) => (game.limit ?? SCORE_LIMIT) + (hasPerk(game, id, 'cushion') ? CUSHION : 0);
+
+export interface Extras { seed?: number; rounds?: number; perks?: Record<string, Perk[]> }
 
 type Random = () => number;
 
@@ -92,13 +114,20 @@ export function newGame(
   version = 0,
   rules: Rules = CLASSIC,
   limit = SCORE_LIMIT,
+  extras: Extras = {},
 ): Game {
   if (seats.length < MIN_PLAYERS || seats.length > maxPlayers(rules)) throw new Error(`Need 2 to ${maxPlayers(rules)} players`);
-  const players = seats.map((s) => ({ id: s.id, name: s.name, score: 0, eliminated: false }));
+  const { seed, rounds, perks } = extras;
+  const players = seats.map((s) => ({
+    id: s.id, name: s.name, eliminated: false,
+    score: seats.some((o) => o.id !== s.id && perks?.[o.id]?.includes('headstart')) ? HEADSTART : 0,
+  }));
+  if (seed !== undefined) random = seeded(seed, 0);
   const starter = players[Math.floor(random() * players.length)].id;
   return {
     version: version + 1, rules, limit, format, players, roundNo: 1, starter, status: 'playing',
-    round: deal(orderFrom(players, starter), rules, random), result: null, winners: [],
+    round: deal(orderFrom(players, starter), rules, seed !== undefined ? seeded(seed, 1) : random), result: null, winners: [],
+    seed, rounds, perks,
   };
 }
 
@@ -109,7 +138,7 @@ export function nextRound(game: Game, random: Random = Math.random): Game {
   const starter = after.find((p) => !p.eliminated)!.id;
   return {
     ...game, version: game.version + 1, roundNo: game.roundNo + 1, starter, status: 'playing',
-    round: deal(orderFrom(game.players, starter), game.rules ?? CLASSIC, random), result: null,
+    round: deal(orderFrom(game.players, starter), game.rules ?? CLASSIC, game.seed !== undefined ? seeded(game.seed, game.roundNo + 1) : random), result: null,
   };
 }
 
@@ -130,10 +159,13 @@ function finishRound(game: Game, declarer: string | null): Game {
     winners = others.filter((id) => totals[id] === low);
   }
 
+  const doubled = declarer !== null && !!game.round.doubled;
+  const penalty = declarer === null ? 0 : (PENALTY * (doubled ? 2 : 1)) / (hasPerk(game, declarer, 'armor') ? 2 : 1);
   const added: Record<string, number> = {};
-  for (const id of order) added[id] = totals[id] + (declarerBeaten && id === declarer ? PENALTY : 0);
+  for (const id of order) added[id] = totals[id] + (declarerBeaten && id === declarer ? penalty : 0);
 
   if (declarer !== null && !declarerBeaten) {
+    if (doubled) for (const id of others) added[id] += DOUBLE_BONUS;
     if (game.rules?.freeWin) added[declarer] = 0;
     if (game.rules?.zeroBonus && totals[declarer] === 0) for (const id of others) added[id] += ZERO_BONUS;
   }
@@ -141,7 +173,7 @@ function finishRound(game: Game, declarer: string | null): Game {
   const players = game.players.map((p) => {
     if (!(p.id in added)) return p;
     const score = p.score + added[p.id];
-    return { ...p, score, eliminated: game.format === 'match' && score > (game.limit ?? SCORE_LIMIT) };
+    return { ...p, score, eliminated: game.format === 'match' && !game.rounds && score > limitFor(game, p.id) };
   });
 
   let status: Game['status'] = 'roundOver';
@@ -149,6 +181,12 @@ function finishRound(game: Game, declarer: string | null): Game {
   if (game.format === 'single') {
     status = 'matchOver';
     matchWinners = winners;
+  } else if (game.rounds) {
+    if (game.roundNo >= game.rounds) {
+      status = 'matchOver';
+      const best = Math.min(...players.map((p) => p.score));
+      matchWinners = players.filter((p) => p.score === best).map((p) => p.id);
+    }
   } else {
     const alive = players.filter((p) => !p.eliminated);
     if (alive.length <= 1) {
@@ -171,6 +209,7 @@ function finishRound(game: Game, declarer: string | null): Game {
     if (id === declarer && declarerBeaten) t.worstCatch = Math.max(t.worstCatch, added[id]);
     if (id === declarer && declarerBeaten) t.caught++;
     if (id === declarer && !declarerBeaten) {
+      if (doubled) t.doubles++;
       t.goodDeclares++;
       t.bestDeclare = Math.min(t.bestDeclare ?? totals[id], totals[id]);
     }
@@ -181,7 +220,7 @@ function finishRound(game: Game, declarer: string | null): Game {
 
   return {
     ...game, players, status, tally, wins, winners: matchWinners,
-    result: { declarer, declarerBeaten, winners, hands, added },
+    result: { declarer, declarerBeaten, doubled, winners, hands, added },
   };
 }
 
@@ -210,13 +249,18 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
   const round = game.round;
   const hand = round.hands[playerId];
   const version = game.version + 1;
+  if (game.seed !== undefined) random = seeded(game.seed, game.roundNo, version);
+
+  if (action.type === 'power') return usePower(game, playerId, action, random);
 
   if (action.type === 'declare') {
     if (round.phase !== 'draw') throw new Error('Declare before drawing');
-    if (total(hand) > DECLARE_MAX) throw new Error('Your hand is too high to declare');
+    if (total(hand) > declareMax(game, playerId)) throw new Error('Your hand is too high to declare');
     if (round.declared) throw new Error('Someone has already declared');
-    if (!game.rules?.lastTurn) return finishRound({ ...game, version }, playerId);
-    return lastTurnAfter({ ...game, version, round: { ...round, declared: playerId } }, round.turn);
+    if (action.double && !game.rules?.doubles) throw new Error('Doubling is not on at this table');
+    const stated = { ...round, doubled: !!action.double };
+    if (!game.rules?.lastTurn) return finishRound({ ...game, version, round: stated }, playerId);
+    return lastTurnAfter({ ...game, version, round: { ...stated, declared: playerId, peek: null } }, round.turn);
   }
 
   if (action.type === 'draw') {
@@ -262,6 +306,7 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     phase: 'draw',
     drawnFromPile: null,
     drawn: null,
+    peek: null,
     moves: { ...round.moves, [playerId]: { ...round.moves?.[playerId]!, threw: cards } },
     lastMover: playerId,
     known: { ...round.known, [playerId]: (round.known?.[playerId] ?? []).filter((c) => !cards.includes(c)) },
@@ -269,7 +314,13 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
   const mine = { ...NO_TALLY, ...game.tally?.[playerId] };
   const moved: Game = {
     ...game, version, round: after,
-    tally: { ...game.tally, [playerId]: { ...mine, biggestThrow: Math.max(mine.biggestThrow, cards.length) } },
+    tally: {
+      ...game.tally,
+      [playerId]: {
+        ...mine, biggestThrow: Math.max(mine.biggestThrow, cards.length),
+        pairs: mine.pairs + (cards.length === 2 ? 1 : 0), triples: mine.triples + (cards.length > 2 ? 1 : 0),
+      },
+    },
   };
   const up = after.order[after.turn];
   // The last turns end when play gets back to whoever declared, however many turns have been taken.
@@ -281,6 +332,39 @@ export function apply(game: Game, playerId: string, action: Action, random: Rand
     return lastTurnAfter({ ...moved, round: { ...after, declared: up } }, after.turn);
   }
   return moved;
+}
+
+/** A perk played before drawing. Each works once a round, and cards traded away go under the pile. */
+function usePower(game: Game, id: string, { power, card }: { power: Power; card?: Card }, random: Random): Game {
+  const round = game.round;
+  const hand = round.hands[id];
+  const used = round.used?.[id] ?? [];
+  if (!hasPerk(game, id, power)) throw new Error('You do not have that power');
+  if (round.phase !== 'draw') throw new Error('Use it before drawing');
+  if (used.includes(power)) throw new Error('Already used this round');
+  let next: Round = { ...round, used: { ...round.used, [id]: [...used, power] } };
+
+  if (power === 'peek') {
+    const at = round.order.indexOf(id);
+    next.peek = { by: id, of: round.order[(at + 1) % round.order.length] };
+  } else {
+    if (power === 'swap' && !hand.includes(card!)) throw new Error('You do not hold that card');
+    if (power === 'redeal' && round.turnsTaken >= round.order.length) throw new Error('Only on your first turn');
+    const out = power === 'swap' ? [card!] : hand;
+    const kept = hand.filter((c) => !out.includes(c));
+    for (let i = 0; i < out.length; i++) {
+      const taken = takeFromDeck(next, random);
+      next = taken.round;
+      kept.push(taken.card);
+    }
+    next = {
+      ...next,
+      pile: [...out, ...next.pile],
+      hands: { ...next.hands, [id]: kept },
+      known: { ...next.known, [id]: (next.known?.[id] ?? []).filter((c) => !out.includes(c)) },
+    };
+  }
+  return { ...game, version: game.version + 1, round: next };
 }
 
 /** Plays a turn for someone who ran out of time. Never declares. */

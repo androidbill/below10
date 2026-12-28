@@ -10,7 +10,9 @@ import { HouseRules, saveRules } from './HouseRules';
 import { MatchTotal, saveLimit } from './MatchTotal';
 import { MenuButton } from './Menu';
 import { plainName } from './players';
-import { TOUR } from './progress';
+import { TOUR, type Venue } from './progress';
+import { finishDaily } from './daily';
+import { STAGES, recordFight } from './gauntlet';
 import { useReactions } from './Reactions';
 import { Results } from './Results';
 import { Confirm } from './Sheet';
@@ -32,16 +34,21 @@ export function RoomView({ backend, code, onExit, onVenue }: {
   const reactions = useReactions(backend, code, online, seats);
   const [leaving, setLeaving] = useState(false);
 
-  const venue = TOUR.find((v) => v.id === meta?.venue);
-  const felt = venue?.felt;
+  const mode = meta?.mode;
+  // Which Gauntlet fight this is, from a venue like "run-3".
+  const stage = mode === 'gauntlet' ? Number(meta!.venue!.split('-')[1]) : undefined;
+  const venue: Venue | undefined = TOUR.find((v) => v.id === meta?.venue);
+  const title = mode === 'daily' ? `Daily Deal · Day ${meta!.venue!.split('-')[1]}` : stage !== undefined ? STAGES[stage].name : venue?.name;
+  const felt = venue?.felt ?? (mode === 'daily' ? 'sapphire' : mode === 'gauntlet' ? 'amethyst' : undefined);
   // Each venue on the tour has its own colours.
   useEffect(() => {
     applyFelt(felt ?? savedFelt());
     return () => applyFelt(savedFelt());
   }, [felt]);
 
-  const solo = !!meta?.bots || code === 'SOLO';
-  const over = game?.status === 'matchOver';
+  const solo = !!meta?.bots || code === 'SOLO' || code === 'DAILY' || code === 'RUN';
+  // A Gauntlet fight is also over once you're put out, so it must not be saved for later.
+  const over = game?.status === 'matchOver' || (mode === 'gauntlet' && !!game?.players.find((p) => p.id === me)?.eliminated);
 
   /** Back to the main menu. A host leaving ends the game for everyone. */
   const exit = (to: Screen = 'home') => {
@@ -84,12 +91,14 @@ export function RoomView({ backend, code, onExit, onVenue }: {
       />
     );
   } else if (game.status === 'playing') {
-    body = <Table key={game.roundNo} backend={backend} code={code} game={game} hand={hand} online={online} seats={seats} react={reactions.bar} menu={menu} venue={venue?.name} />;
+    body = <Table key={game.roundNo} backend={backend} code={code} game={game} hand={hand} online={online} seats={seats} react={reactions.bar} menu={menu} venue={title} />;
   } else {
     body = (
       <Results key={game.version} game={game} me={me} isHost={isHost}
         solo={solo}
         level={meta.bots}
+        mode={mode}
+        stage={stage}
         venue={venue}
         seats={seats}
         online={online}
@@ -111,10 +120,18 @@ export function RoomView({ backend, code, onExit, onVenue }: {
       {reactions.layer}
       {leaving && (
         <Confirm
-          title={solo ? 'End this game?' : 'Leave the table?'}
-          text={solo ? 'It will not be saved. Choose Main menu instead to carry on later.' : isHost ? 'You are the host. Leaving ends this game for everyone.' : 'The game carries on without you.'}
+          title={mode === 'daily' ? "Give up today's deal?" : mode === 'gauntlet' ? 'End your run?' : solo ? 'End this game?' : 'Leave the table?'}
+          text={mode === 'daily' ? 'You only get one try. Choose Main menu instead to carry on later.'
+            : mode === 'gauntlet' ? 'Giving up this fight ends the run. Choose Main menu instead to carry on later.'
+              : solo ? 'It will not be saved. Choose Main menu instead to carry on later.' : isHost ? 'You are the host. Leaving ends this game for everyone.' : 'The game carries on without you.'}
           yes={solo ? 'End game' : 'Leave'}
-          onYes={() => { if (solo) onExit(true, 'home'); else exit(); }}
+          onYes={() => {
+            if (!solo) return exit();
+            // A finished one has already been filed, and filing is only counted once.
+            if (mode === 'daily') finishDaily('quit');
+            if (stage !== undefined) recordFight(stage, false);
+            onExit(true, mode === 'gauntlet' ? 'gauntlet' : 'home');
+          }}
           onNo={() => setLeaving(false)}
         />
       )}

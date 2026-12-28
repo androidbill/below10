@@ -2,7 +2,7 @@
  * A seat's stored name carries the portrait in front: "~fox Ada". Names saved by
  * earlier versions began with an emoji, and are still understood.
  */
-export const AVATARS = ['fox', 'panda', 'frog', 'owl', 'tiger', 'octopus', 'lion', 'monkey', 'wolf', 'unicorn', 'dragon', 'cat'] as const;
+export const AVATARS = ['fox', 'panda', 'frog', 'owl', 'tiger', 'octopus', 'lion', 'monkey', 'wolf', 'unicorn', 'dragon', 'cat', 'penguin', 'robot', 'ghost'] as const;
 export type AvatarId = (typeof AVATARS)[number];
 
 const OLD = ['🦊', '🐼', '🐸', '🦉', '🐯', '🐙', '🦁', '🐵', '🐺', '🦄', '🐲', '😎'];

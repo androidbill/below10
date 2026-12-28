@@ -83,7 +83,7 @@ describe('host', () => {
     const memory = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } as unknown as Storage;
     const { data, make } = memoryBackends();
     const you = { ...make('you'), memory };
-    await createSolo(you, 'Ana', 'medium', 2, 'single', CLASSIC);
+    await createSolo(you, 'Ana', { level: 'medium', bots: 2, format: 'single', rules: CLASSIC });
     const p = paths(SOLO_CODE);
     const table = () => JSON.parse(data.get(p.public)!) as PublicState;
     const host = await runHost(you, SOLO_CODE);

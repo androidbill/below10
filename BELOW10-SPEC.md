@@ -113,6 +113,16 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - Computer players have short lines of chatter.
 - Effects respect the device's reduced-motion setting.
 
+## Coming back for more
+- **Daily Deal.** Cards are dealt from the day number, so everyone gets the same ones. Hard bots, a rule twist that changes daily, three rounds, lowest score wins, one try. Each round is marked won, lost or caught, for sharing. Day 1 is 27 December 2026.
+- **Double down** (house rule, off unless chosen; on in the Daily Deal, the Gauntlet and boss tables). A declarer may double: if it comes off everyone else adds 10; if caught the penalty is 40.
+- **The Gauntlet.** Seven fights against bots. After each win, pick one of three perks: long reach, thick skin, cushion, head start, sleight of hand, fresh hand, sneak a look, marked deck. One loss ends the run.
+- **Bosses.** Three more Tour tables, each against one opponent with an advantage.
+- **Missions and streak.** Three missions a day, 60 XP each. A streak counts days with a finished game and forgives one missed day.
+- **Reveal and highlights.** The declarer's hand turns over first, then the rest from highest to lowest, with a drum roll before the last. Close calls get a headline that can be shared.
+- **Collection.** Card faces, victory effects and three characters are earned by levels, streaks, Daily wins, bosses and the Gauntlet.
+- **Friends' league.** Weekly and all-time wins, kept on each device from the games it took part in.
+
 ## 4. Backend and hosting
 - **Firebase Anonymous Authentication:** gives each device an identity without a sign-up.
 - **Cloud Firestore or Realtime Database (proposed: Realtime Database):** holds rooms and game state, and shows who is connected.

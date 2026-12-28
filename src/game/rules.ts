@@ -11,6 +11,8 @@ export interface Rules {
   zeroBonus: boolean;
   /** After a declare, everyone else gets one more turn before the hands are compared. */
   lastTurn: boolean;
+  /** A declarer may double the stakes. Missing in rules saved earlier, which means off. */
+  doubles?: boolean;
 }
 
 export const CLASSIC: Rules = { decks: 1, runs: false, jokers: false, freeWin: false, zeroBonus: false, lastTurn: false };

@@ -1,4 +1,4 @@
-/** The twelve characters, drawn as medallion portraits. */
+/** The characters, drawn as medallion portraits. */
 import type { ReactNode } from 'react';
 import { type AvatarId, parseName } from '../players';
 
@@ -174,6 +174,44 @@ const ART: Record<AvatarId, { bg: [string, string]; body: ReactNode }> = {
         <path d="M46 66h8l-4 4Z" fill="#f0a0ae" />
         <path d="M41 75q9 7 20-2" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
         <path d="M30 68l-18-3M30 73l-17 4M70 68l18-3M70 73l17 4" stroke="#cfd0e0" strokeWidth="1.4" strokeLinecap="round" />
+      </>
+    ),
+  },
+  penguin: {
+    bg: ['#4fb3d9', '#12506b'],
+    body: (
+      <>
+        <ellipse cx="50" cy="60" rx="34" ry="40" fill="#242a3d" />
+        <path d="M50 40c-8-12-27-6-24 10 2 12-2 40 24 46 26-6 22-34 24-46 3-16-16-22-24-10Z" fill="#f7f6f0" />
+        {eyes(50, 11)}
+        <path d="M39 61q11-7 22 0l-11 11Z" fill="#f5a623" />
+        <path d="M30 84q20 10 40 0v10H30Z" fill="#d93a4e" />
+      </>
+    ),
+  },
+  robot: {
+    bg: ['#8a93a8', '#2a3040'],
+    body: (
+      <>
+        <path d="M50 24V10" stroke="#cfd6e4" strokeWidth="3" /><circle cx="50" cy="10" r="5" fill="#ff5d6c" />
+        <rect x="9" y="46" width="9" height="20" rx="3" fill="#c79a2e" /><rect x="82" y="46" width="9" height="20" rx="3" fill="#c79a2e" />
+        <rect x="17" y="24" width="66" height="64" rx="18" fill="#d7dde9" />
+        <rect x="24" y="36" width="52" height="28" rx="12" fill="#1c2233" />
+        <g className="blink" style={{ transformOrigin: '50px 50px' }}>
+          <circle cx="38" cy="50" r="6" fill="#6ff0e0" /><circle cx="62" cy="50" r="6" fill="#6ff0e0" />
+        </g>
+        <path d="M34 74h32M40 70v8M50 70v8M60 70v8" stroke="#3a4157" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      </>
+    ),
+  },
+  ghost: {
+    bg: ['#4a3b8f', '#140c33'],
+    body: (
+      <>
+        <path d="M20 54c0-24 13-38 30-38s30 14 30 38v34l-10-8-10 10-10-10-10 10-10-10-10 8Z" fill="#f2efff" />
+        <ellipse cx="34" cy="62" rx="5" ry="3" fill="#f3a6c4" /><ellipse cx="66" cy="62" rx="5" ry="3" fill="#f3a6c4" />
+        {eyes(50, 11, 5.4)}
+        <ellipse cx="50" cy="67" rx="5.5" ry="7" fill={INK} />
       </>
     ),
   },

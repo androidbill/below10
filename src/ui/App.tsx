@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type Backend, createBackend } from '../net/backend';
 import { RUDE_NAME, isRude } from '../net/names';
 import { createRoom, joinRoom, paths } from '../net/room';
-import { SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
+import { DAILY_CODE, RUN_CODE, SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
 import { savedRules } from './HouseRules';
 import { Home } from './Home';
 import { savedLimit } from './MatchTotal';
@@ -10,11 +10,21 @@ import { type AvatarId, fullName, saveAvatar, saveName, savedAvatar, savedName }
 import { TOUR } from './progress';
 import { RoomView } from './RoomView';
 import { Confirm } from './Sheet';
-import { type BotChoice, Friends, QuickGame, Tour } from './Screens';
+import { type BotChoice, DailyScreen, Friends, Gauntlet, League, QuickGame, Tour } from './Screens';
+import { daily, dailySetup, finishDaily, startDaily } from './daily';
+import { dayNumber } from './day';
+import { run, stageSetup } from './gauntlet';
 import { applyFelt, savedFelt } from './theme';
 import { savedTurn } from './TurnTimer';
 
-export type Screen = 'home' | 'tour' | 'quick' | 'friends';
+export type Screen = 'home' | 'tour' | 'quick' | 'friends' | 'daily' | 'gauntlet' | 'league';
+
+/** The bot game on screen when the app was last closed. Older versions stored "1". */
+const openGame = () => {
+  const code = localStorage.getItem('b10-open');
+  if (code) return code;
+  return localStorage.getItem('b10-solo') !== null && localStorage.getItem('b10-open') === null ? SOLO_CODE : null;
+};
 
 /** The room code in an invite link, if the app was opened with one. */
 const invited = () => (new URLSearchParams(location.search).get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
@@ -22,8 +32,8 @@ const invited = () => (new URLSearchParams(location.search).get('room') ?? '').t
 export function App() {
   const [solo] = useState(soloBackend);
   const [invite] = useState(invited);
-  // A saved bot game reopens where it stopped, unless an invite is waiting.
-  const [playingSolo, setPlayingSolo] = useState(() => !invite && localStorage.getItem('b10-solo') !== null);
+  // A bot game left open reopens where it stopped, unless an invite is waiting.
+  const [playing, setPlaying] = useState<string | null>(() => (invite ? null : openGame()));
   const [savedGame, setSavedGame] = useState(() => localStorage.getItem('b10-solo') !== null);
   const [soloRun, setSoloRun] = useState(0);
   const [backend, setBackend] = useState<Backend | null>(null);
@@ -88,45 +98,92 @@ export function App() {
     setScreen('home');
   };
 
-  const launch = async (choice: BotChoice) => {
+  const open = (slot: string | null) => {
+    localStorage.setItem('b10-open', slot ?? '');
+    setPlaying(slot);
+  };
+  const launch = async (choice: BotChoice, slot = SOLO_CODE) => {
     if (isRude(name)) return setError(RUDE_NAME);
     const who = fullName(avatar, name.trim() || 'You');
     // Unmount the old table first, so its dealer can't write over the new game.
-    setPlayingSolo(false);
+    setPlaying(null);
     await new Promise((done) => setTimeout(done, 0));
-    await createSolo(solo, who, choice.level, choice.bots, choice.format, choice.rules, choice.limit, choice.venue);
-    localStorage.setItem('b10-solo', '1');
-    setSavedGame(true);
+    await createSolo(solo, who, choice, slot);
+    if (slot === SOLO_CODE) {
+      localStorage.setItem('b10-solo', '1');
+      setSavedGame(true);
+    }
     setSoloRun((n) => n + 1);
-    setPlayingSolo(true);
+    open(slot);
   };
   const start = (choice: BotChoice) => {
     if (savedGame) setReplacing(() => () => void launch(choice));
     else void launch(choice);
   };
-  const startVenue = (index: number) => {
+  const startVenue = (index: number): BotChoice => {
     const v = TOUR[index];
-    return { level: v.level, bots: v.opponents, format: 'match' as const, rules: v.rules, limit: v.limit, venue: v.id };
+    return {
+      level: v.level, bots: v.opponents, format: 'match', rules: v.rules, limit: v.limit, venue: v.id,
+      perks: v.boss && { bot0: v.boss.perks }, veil: v.boss?.veil ? ['bot0'] : undefined,
+    };
+  };
+
+  /** Carries on with a saved fight or deal, or deals a new one. */
+  const resume = async (slot: string, venue: string, choice: BotChoice) => {
+    const saved = await solo.get(paths(slot).meta);
+    if (saved && (JSON.parse(saved) as { venue?: string }).venue === venue) return open(slot);
+    await launch(choice, slot);
+  };
+  const playDaily = async () => {
+    const day = dayNumber();
+    const choice = dailySetup(day);
+    const today = daily(day);
+    if (today?.result) return;
+    if (!today) {
+      if (isRude(name)) return setError(RUDE_NAME);
+      await clearSolo(solo, DAILY_CODE);
+      startDaily(day);
+    } else if (!(await hasSoloGame(solo, DAILY_CODE))) {
+      // The saved cards are gone, and there is only one try.
+      finishDaily('quit');
+      return setScreen('home');
+    }
+    await resume(DAILY_CODE, choice.venue!, choice);
+  };
+  const fight = () => {
+    const r = run();
+    if (r && !r.over && !r.offer) void resume(RUN_CODE, `run-${r.stage}`, stageSetup(r));
   };
 
   /** Back to the menus. A finished game is thrown away; one in progress is kept. */
   const leaveSolo = async (finished: boolean, to: Screen) => {
-    setPlayingSolo(false);
+    const slot = playing ?? SOLO_CODE;
+    open(null);
     applyFelt(savedFelt());
     setScreen(to);
     if (finished) {
-      localStorage.removeItem('b10-solo');
-      setSavedGame(false);
-      await clearSolo(solo);
+      if (slot === SOLO_CODE) {
+        localStorage.removeItem('b10-solo');
+        setSavedGame(false);
+      }
+      await clearSolo(solo, slot);
     }
   };
 
   useEffect(() => {
-    if (playingSolo) void hasSoloGame(solo).then((found) => { if (!found) { setPlayingSolo(false); setSavedGame(false); localStorage.removeItem('b10-solo'); } });
-  }, [solo, playingSolo]);
+    if (!playing) return;
+    void hasSoloGame(solo, playing).then((found) => {
+      if (found) return;
+      open(null);
+      if (playing === SOLO_CODE) {
+        setSavedGame(false);
+        localStorage.removeItem('b10-solo');
+      }
+    });
+  }, [solo, playing]);
 
-  if (playingSolo) {
-    return <RoomView key={`solo-${soloRun}`} backend={solo} code={SOLO_CODE} onExit={leaveSolo} onVenue={(i) => void launch(startVenue(i))} />;
+  if (playing) {
+    return <RoomView key={`${playing}-${soloRun}`} backend={solo} code={playing} onExit={leaveSolo} onVenue={(i) => void launch(startVenue(i))} />;
   }
   if (backend && room) return <RoomView key={room} backend={backend} code={room} onExit={leaveRoom} />;
 
@@ -134,12 +191,15 @@ export function App() {
     <>
       {screen === 'home' && (
         <Home name={name} avatar={avatar} onProfile={profile} go={go} error={error}
-          onContinue={savedGame ? () => setPlayingSolo(true) : undefined} />
+          onContinue={savedGame ? () => open(SOLO_CODE) : undefined} />
       )}
       {screen === 'tour' && <Tour onBack={() => go('home')} onPlay={(i) => start(startVenue(i))} />}
       {screen === 'quick' && <QuickGame onBack={() => go('home')} onStart={start} />}
+      {screen === 'daily' && <DailyScreen onBack={() => go('home')} onPlay={() => void playDaily()} />}
+      {screen === 'gauntlet' && <Gauntlet onBack={() => go('home')} onFight={fight} />}
+      {screen === 'league' && <League me={fullName(avatar, name.trim())} onBack={() => go('friends')} />}
       {screen === 'friends' && (
-        <Friends name={name} avatar={avatar} onProfile={profile} onBack={() => go('home')} busy={busy} error={error} code={code}
+        <Friends name={name} avatar={avatar} onProfile={profile} onBack={() => go('home')} onLeague={() => go('league')} busy={busy} error={error} code={code}
           onCode={(v) => { setCode(v); setError(''); }} onCreate={create} onJoin={join} testMode={backend?.kind === 'local'} />
       )}
       {replacing && (

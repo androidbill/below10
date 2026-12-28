@@ -1,5 +1,5 @@
 /** Short effects made with the Web Audio API, so there are no files to download and they work offline. */
-export type Sound = 'tap' | 'select' | 'draw' | 'deal' | 'play' | 'pair' | 'triple' | 'declare' | 'roundOver' | 'win' | 'pop' | 'yourTurn' | 'tick' | 'caught' | 'out' | 'star' | 'level';
+export type Sound = 'tap' | 'select' | 'draw' | 'deal' | 'play' | 'pair' | 'triple' | 'declare' | 'roundOver' | 'win' | 'pop' | 'yourTurn' | 'tick' | 'caught' | 'out' | 'star' | 'level' | 'drum';
 
 const KEY = 'b10-sound';
 export const soundOn = () => localStorage.getItem(KEY) !== 'off';
@@ -161,6 +161,8 @@ const EFFECTS: Record<Sound, (ctx: AudioContext, at: number) => void> = {
     call.forEach(([s, p, l]) => { brass(ctx, at + s, p, l, 0.11); brass(ctx, at + s, p / 2, l, 0.06); });
     for (let i = 0; i < 12; i++) bell(ctx, at + 1.2 + i * 0.07, 1047 * Math.pow(2, [0, 4, 7, 12][i % 4] / 12), 0.6, 0.05);
   },
+  // A roll that tightens before the last hand turns over.
+  drum: (ctx, at) => { for (let i = 0, t = 0; i < 16; i++) { thock(ctx, at + t, 0.06 + i * 0.012); t += 0.1 - i * 0.0042; } },
   star: (ctx, at) => { bell(ctx, at, 1319, 0.6, 0.16); bell(ctx, at + 0.06, 1976, 0.6, 0.1); },
   level: (ctx, at) => { [523, 659, 784, 1047, 1319].forEach((f, i) => bell(ctx, at + i * 0.07, f, 1.1)); brass(ctx, at + 0.35, 523, 0.8, 0.06); },
 };

@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { type Card, isJoker, label, rankOf, suitOf, total } from '../game/cards';
 import { type Action, DECLARE_MAX, TURNS_EACH } from '../game/engine';
 import { isThrow, joins } from '../game/rules';
+import { PERKS, type Power } from '../game/perks';
 import type { Backend } from '../net/backend';
 import { type HandState, type PublicState, type Seat, TURN_MS, paths } from '../net/room';
 import { Face } from './art/Avatar';
@@ -65,7 +66,8 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
   const canThrow = myTurn && !waiting && game.phase === 'throw';
   const sum = total(cards);
   const justTook = selection.length === 1 && selection[0] === hand?.drawnFromPile;
-  const canDeclare = canDraw && !game.declarer && cards.length > 0 && sum <= DECLARE_MAX;
+  const reach = hand?.declareMax ?? DECLARE_MAX;
+  const canDeclare = canDraw && !game.declarer && cards.length > 0 && sum <= reach;
   const legal = isThrow(selection, game.rules);
   const after = legal && !justTook ? total(cards.filter((c) => !selection.includes(c))) : null;
 
@@ -119,7 +121,7 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
   }, [combo]);
 
   // Close to the match total is worth a warning glow.
-  const danger = (score: number) => game.format === 'match' && score >= game.limit * 0.8;
+  const danger = (score: number, limit = game.limit) => game.format === 'match' && !game.rounds && score >= limit * 0.8;
   const mine = game.players.find((p) => p.id === me);
   const myName = mine?.name ?? '';
 
@@ -144,7 +146,12 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
     buzz(12);
     void backend.set(`${paths(code).actions}/${me}`, JSON.stringify({ v: game.version, nonce: Date.now(), action }));
   };
-  const draw = (from: 'deck' | 'pile') => { play('draw'); send({ type: 'draw', from }); };
+  const draw = (from: 'deck' | 'pile') => { play('draw'); setPicked([]); send({ type: 'draw', from }); };
+  const power = (name: Power) => {
+    play(name === 'peek' ? 'pop' : 'draw');
+    send({ type: 'power', power: name, card: name === 'swap' ? selection[0] : undefined });
+    setPicked([]);
+  };
   const toggle = (card: Card) => {
     play('select');
     if (selection.includes(card)) return setPicked(selection.filter((c) => c !== card));
@@ -167,7 +174,7 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
   if (declarer && myTurn && !waiting) hint = `${plainName(declarer.name)} declared. This is your last turn.`;
   else if (declarer && declarer.id === me) hint = <>You declared. Last turns<Dots /></>;
   else if (!myTurn) hint = <>{nameOf(game.turnId)} is thinking<Dots /></>;
-  else if (canDeclare) hint = 'Declare now, or draw to go lower.';
+  else if (canDeclare) hint = game.rules.doubles ? 'Declare, double the stakes, or draw to go lower.' : 'Declare now, or draw to go lower.';
   else if (canDraw) hint = 'Your turn — draw from the deck or the pile.';
   else if (!canThrow) hint = <>Sending<Dots /></>;
   else if (justTook) hint = "You can't throw back the card you just took.";
@@ -195,7 +202,10 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
     actions = (
       <>
         {canDeclare && <button className="btn declare big" onClick={() => send({ type: 'declare' })}>Declare at {sum}</button>}
-        <button className={`btn big${canDeclare ? '' : ' gold'}`} onClick={() => draw('deck')}>Draw from deck</button>
+        {canDeclare && game.rules.doubles && (
+          <button className="btn double big slim" aria-label="Declare and double the stakes" onClick={() => send({ type: 'declare', double: true })}><b>×2</b><small>Double</small></button>
+        )}
+        <button className={`btn big${canDeclare ? '' : ' gold'}`} onClick={() => draw('deck')}>{canDeclare && game.rules.doubles ? 'Draw' : 'Draw from deck'}</button>
       </>
     );
   } else {
@@ -209,6 +219,7 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
         <button className="splash" onClick={() => setCalled(false)}>
           <Face name={declarer.name} />
           <b>{declarer.id === me ? 'You declare!' : `${plainName(declarer.name)} declares!`}</b>
+          {game.doubled && <em className="doubled">Double or nothing</em>}
           <span>{declarer.id === me ? 'Everyone else gets one more turn.' : 'One more turn for everyone else.'}</span>
         </button>
       )}
@@ -216,8 +227,8 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
         <div className="round-info">
           <b>{venue ?? `Round ${game.roundNo}`}</b>
           <span>
-            {venue ? `Round ${game.roundNo} · ` : ''}
-            {game.format === 'match' ? `to ${game.limit} · ` : ''}
+            {game.rounds ? `Round ${game.roundNo} of ${game.rounds} · ` : venue ? `Round ${game.roundNo} · ` : ''}
+            {game.format === 'match' && !game.rounds ? `to ${game.limit} · ` : ''}
             turn {Math.min(game.turnNo, TURNS_EACH)}/{TURNS_EACH}
           </span>
         </div>
@@ -232,10 +243,11 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
             const at = ordered.indexOf(p) - (ordered.length - 1) / 2;
             return (
               <li key={p.id} data-origin={`seat-${p.id}`} style={{ '--at': Math.abs(at) } as CSSProperties}
-                className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}${!p.eliminated && danger(p.score) ? ' danger' : ''}`}>
+                className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}${!p.eliminated && danger(p.score, p.limit) ? ' danger' : ''}`}>
                 <span className="portrait">
                   <Face name={p.name} />
-                  {!p.eliminated && <em key={p.cards} className="count" aria-label={`${p.cards} cards`}>{p.cards}</em>}
+                  {!p.eliminated && <em key={p.cards} className="count" aria-label={p.cards < 0 ? 'cards hidden' : `${p.cards} cards`}>{p.cards < 0 ? '?' : p.cards}</em>}
+                  {!!p.perks?.length && <span className="their-perks" title={p.perks.map((k) => PERKS[k].name).join(', ')}>{p.perks.map((k) => PERKS[k].icon).join('')}</span>}
                   {!online[p.id] && <i className="away" aria-label="away" />}
                 </span>
                 <b>{plainName(p.name)}</b>
@@ -250,7 +262,7 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
         <div className="centre-piles">
           <div className="stack-wrap">
             <button data-origin="deck" className={`card back deck${canDraw ? ' ready' : ''}`} disabled={!canDraw} onClick={() => draw('deck')} aria-label="Draw from the deck" />
-            <small>Deck · {game.deckCount}</small>
+            <small>{hand?.next != null ? `Next: ${label(hand.next)}` : `Deck · ${game.deckCount}`}</small>
           </div>
           <div className="stack-wrap">
             <div data-origin="pile" key={combo ?? 'single'} className={`pile${canDraw ? ' ready' : ''}${combo ? ' slam' : ''}`}>
@@ -265,18 +277,40 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
         <p className="caption" key={caption}>{caption}</p>
       </section>
 
+      {hand?.peek && (
+        <div className="peek" role="status">
+          <b>{nameOf(hand.peek.of)} holds {total(hand.peek.cards)}</b>
+          <span className="minihand open">{hand.peek.cards.map((c) => <CardView key={`peek-${c}`} card={c} />)}</span>
+        </div>
+      )}
+
       <p className="hint" role="status">{hint}</p>
 
+      {!!mine?.perks?.length && (
+        <div className="powers">
+          {mine.perks.map((k) => {
+            const pressable = k === 'swap' || k === 'redeal' || k === 'peek';
+            if (!pressable) return <span key={k} className="perk-tag" title={PERKS[k].note}>{PERKS[k].icon} {PERKS[k].name}</span>;
+            const ready = canDraw && !!hand?.powers?.includes(k) && (k !== 'swap' || selection.length === 1);
+            return (
+              <button key={k} className="chip power" disabled={!ready} title={PERKS[k].note} onClick={() => power(k)}>
+                {PERKS[k].icon} {k === 'swap' && canDraw && hand?.powers?.includes(k) && selection.length !== 1 ? 'Pick a card to swap' : PERKS[k].name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="me-bar">
-        <div className={`total${sum <= DECLARE_MAX ? ' low' : ''}`}>
+        <div className={`total${sum <= reach ? ' low' : ''}`}>
           <b><CountUp to={sum} /></b>
           <span>in hand</span>
         </div>
-        <div className={`me${mine && !mine.eliminated && danger(mine.score) ? ' danger' : ''}`} data-origin={`seat-${me}`}>
+        <div className={`me${mine && !mine.eliminated && danger(mine.score, mine.limit) ? ' danger' : ''}`} data-origin={`seat-${me}`}>
           <Face name={myName} />
           <span>
             <b>{mine?.score ?? 0} pts</b>
-            {game.format === 'match' && <i className="bar"><i style={{ width: `${Math.min(100, ((mine?.score ?? 0) / game.limit) * 100)}%` }} /></i>}
+            {game.format === 'match' && !game.rounds && <i className="bar"><i style={{ width: `${Math.min(100, ((mine?.score ?? 0) / (mine?.limit ?? game.limit)) * 100)}%` }} /></i>}
           </span>
         </div>
         {game.rules.runs && (

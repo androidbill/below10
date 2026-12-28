@@ -49,7 +49,7 @@ export function useBanter(game: PublicState, bots: { id: string; name: string }[
     const player = game.players.find((p) => p.id === mover);
     if (move.threw.length > 2 || (move.threw.length === 2 && Math.random() < 0.4)) say(mover, 'big');
     else if (move.took !== null && Math.random() < 0.25) say(mover, 'took');
-    else if (player && player.cards <= 3 && Math.random() < 0.35) say(mover, 'close');
+    else if (player && player.cards >= 0 && player.cards <= 3 && Math.random() < 0.35) say(mover, 'close');
   }, [game.version]);
 
   useEffect(() => {

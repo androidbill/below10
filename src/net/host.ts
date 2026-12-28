@@ -2,7 +2,8 @@ import { botView, chooseAction } from '../game/bot';
 import { type Format, type Game, apply, autoPlay, currentPlayer, newGame, nextRound } from '../game/engine';
 import type { Backend } from './backend';
 import { type Rules, maxPlayers } from '../game/rules';
-import { type Meta, type Request, TURN_MS, paths, publicState, rematchVotes, seatsFrom } from './room';
+import { type Meta, type Request, TURN_MS, handState, paths, publicState, rematchVotes, seatsFrom } from './room';
+import { seeded } from '../game/cards';
 
 export interface Host {
   start(): void;
@@ -30,14 +31,8 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     if (!state) return;
     const { game, deadline } = state;
     void backend.set(p.host, JSON.stringify(state));
-    for (const player of game.players) {
-      const cards = game.round.hands[player.id] ?? [];
-      const mine = player.id === currentPlayer(game);
-      const drawnFromPile = mine ? game.round.drawnFromPile : null;
-      const drawn = mine ? game.round.drawn ?? null : null;
-      void backend.set(`${p.hands}/${player.id}`, JSON.stringify({ cards, drawnFromPile, drawn }));
-    }
-    void backend.set(p.public, JSON.stringify(publicState(game, deadline)));
+    for (const player of game.players) void backend.set(`${p.hands}/${player.id}`, JSON.stringify(handState(game, player.id)));
+    void backend.set(p.public, JSON.stringify(publicState(game, deadline, meta.veil)));
   };
 
   /** Applies a change, restarting the clock only when the turn passes to someone else. */
@@ -78,7 +73,8 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     const version = state?.game.version ?? 0;
     meta = { ...meta, status: 'started' };
     void backend.set(p.meta, JSON.stringify(meta));
-    commit({ ...newGame(table, meta.format, Math.random, version, meta.rules, meta.limit), wins: state?.game.wins }, true);
+    const { seed, rounds, perks } = meta;
+    commit({ ...newGame(table, meta.format, Math.random, version, meta.rules, meta.limit, { seed, rounds, perks }), wins: state?.game.wins }, true);
   };
 
   const rematch = () => {
@@ -118,7 +114,9 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
       // A pause long enough to follow, shorter once only bots are left in the round.
       const watching = game.round.order.includes(backend.uid);
       if (backend.now() - changedAt < (watching ? 900 : 300)) return;
-      commit(apply(game, id, chooseAction(botView(game), meta.bots)));
+      // With a shared deal, the bots make the same choices for everyone who plays the same way.
+      const random = game.seed === undefined ? Math.random : seeded(game.seed, game.roundNo, game.version, 7);
+      commit(apply(game, id, chooseAction(botView(game), meta.bots, random)));
       botsReact(game, state!.game);
     } else if (deadline && backend.now() > deadline) {
       commit(autoPlay(game), true);

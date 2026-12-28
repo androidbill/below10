@@ -10,7 +10,7 @@ import { Tutorial } from './Tutorial';
 
 export type Panel = 'menu' | 'looks' | 'rules' | 'about' | 'stats' | 'install' | null;
 
-const TITLES = { menu: 'Menu', looks: 'Table & cards', rules: 'How to play', about: APP_NAME, stats: 'My record', install: `Install ${APP_NAME}` };
+const TITLES = { menu: 'Menu', looks: 'Collection', rules: 'How to play', about: APP_NAME, stats: 'My record', install: `Install ${APP_NAME}` };
 
 function Toggle({ label, on, icon, onClick }: { label: string; on: boolean; icon: IconName; onClick: () => void }) {
   return (
@@ -49,7 +49,7 @@ export function Panels({ panel, setPanel, onHome, onLeave }: {
           <Toggle label="Sound effects" icon={sound ? 'sound' : 'mute'} on={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); if (!sound) play('play'); }} />
           <Toggle label="Music" icon={music ? 'sound' : 'mute'} on={music} onClick={() => { setMusicOn(!music); setMusic(!music); }} />
           {'vibrate' in navigator && <Toggle label="Vibration" icon="bolt" on={vibrate} onClick={() => { setBuzzOn(!vibrate); setVibrate(!vibrate); if (!vibrate) buzz(80); }} />}
-          {link('Table & cards', 'brush', () => setPanel('looks'))}
+          {link('Collection', 'brush', () => setPanel('looks'))}
           {link('How to play', 'help', () => setPanel('rules'))}
           {link('My record', 'chart', () => setPanel('stats'))}
           {!isInstalled() && link('Install app', 'install', async () => { if (!(await install())) setPanel('install'); else close(); })}

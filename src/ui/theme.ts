@@ -1,5 +1,36 @@
-/** Table felts and card backs. New ones open up as your level rises. */
+/** Table felts, card backs and faces, win effects and characters, and what opens each. */
 import { SUIT_PATHS } from './art/suits';
+import { bestRun, STAGES } from './gauntlet';
+import type { AvatarId } from './players';
+import { type Unlock, isUnlocked, progress } from './progress';
+
+export interface Choice { id: string; name: string; unlock: Unlock }
+
+export const FACES: Choice[] = [
+  { id: 'classic', name: 'Classic', unlock: { level: 1 } },
+  { id: 'parchment', name: 'Parchment', unlock: { level: 4 } },
+  { id: 'midnight', name: 'Midnight', unlock: { dailyWins: 1 } },
+  { id: 'gilded', name: 'Gilded', unlock: { gauntlet: true } },
+];
+export const CHEERS: Choice[] = [
+  { id: 'confetti', name: 'Confetti', unlock: { level: 1 } },
+  { id: 'suits', name: 'Suit storm', unlock: { streak: 3 } },
+  { id: 'coins', name: 'Gold rush', unlock: { level: 5 } },
+  { id: 'fireworks', name: 'Fireworks', unlock: { bosses: true } },
+];
+/** Characters that have to be earned. The rest are open to everyone. */
+export const EARNED: Partial<Record<AvatarId, Unlock>> = { penguin: { streak: 7 }, robot: { bosses: true }, ghost: { gauntlet: true } };
+
+export const unlocked = (u: Unlock) => isUnlocked(u, progress(), bestRun() >= STAGES.length);
+
+const saved = (key: string, list: Choice[]) => list.find((c) => c.id === localStorage.getItem(key))?.id ?? list[0].id;
+export const savedFace = () => saved('b10-face', FACES);
+export const savedCheer = () => saved('b10-cheer', CHEERS);
+export function applyFace(id: string) {
+  document.documentElement.dataset.face = id;
+  localStorage.setItem('b10-face', id);
+}
+export const saveCheer = (id: string) => localStorage.setItem('b10-cheer', id);
 
 export interface Felt { id: string; name: string; level: number; light: string; base: string; dark: string; room: string; accent: string }
 

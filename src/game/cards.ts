@@ -35,3 +35,14 @@ export function shuffle<T>(items: T[], random: () => number = Math.random): T[] 
   }
   return out;
 }
+
+/** A random source that repeats itself for the same numbers, so a deal can be shared. */
+export function seeded(...parts: number[]): () => number {
+  let a = parts.reduce((h, n) => Math.imul(h ^ n, 0x9e3779b1) ^ (h >>> 15), 0x2545f491) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

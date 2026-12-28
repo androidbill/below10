@@ -65,10 +65,57 @@ function draw(card: ResultCard): HTMLCanvasElement {
   return canvas;
 }
 
-export async function shareResult(card: ResultCard): Promise<'shared' | 'saved' | 'failed'> {
+export type Shared = 'shared' | 'saved' | 'copied' | 'failed';
+
+export const shareResult = (card: ResultCard) => sendPicture(() => draw(card), 'below10-result.png');
+
+/** One moment from a round, as a picture. */
+export const shareMoment = (title: string, note: string) => sendPicture(() => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = WIDE;
+  const ctx = canvas.getContext('2d')!;
+  const css = getComputedStyle(document.documentElement);
+  const colour = (name: string) => css.getPropertyValue(name).trim();
+  ctx.fillStyle = colour('--room');
+  ctx.fillRect(0, 0, WIDE, WIDE);
+  ctx.fillStyle = colour('--felt');
+  ctx.beginPath();
+  ctx.roundRect(60, 60, WIDE - 120, WIDE - 120, 120);
+  ctx.fill();
+  ctx.strokeStyle = colour('--gold');
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  const write = (text: string, y: number, size: number, fill: string, weight = 800) => {
+    ctx.fillStyle = fill;
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.fillText(text, WIDE / 2, y, WIDE - 200);
+  };
+  write(APP_NAME, 240, 72, colour('--gold'), 900);
+  write(title, 540, 120, colour('--text'), 900);
+  write(note, 660, 46, colour('--text'), 600);
+  write(location.host + location.pathname, 920, 34, colour('--muted'), 600);
+  return canvas;
+}, 'below10-moment.png');
+
+/** Words to paste anywhere: the share menu if there is one, otherwise the clipboard. */
+export async function shareText(text: string): Promise<Shared> {
   try {
-    const blob = await new Promise<Blob>((done, fail) => draw(card).toBlob((b) => (b ? done(b) : fail()), 'image/png'));
-    const file = new File([blob], 'below10-result.png', { type: 'image/png' });
+    if (navigator.share) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      return 'copied';
+    }
+    return 'shared';
+  } catch (error) {
+    return (error as Error)?.name === 'AbortError' ? 'shared' : 'failed';
+  }
+}
+
+async function sendPicture(make: () => HTMLCanvasElement, fileName: string): Promise<Shared> {
+  try {
+    const blob = await new Promise<Blob>((done, fail) => make().toBlob((b) => (b ? done(b) : fail()), 'image/png'));
+    const file = new File([blob], fileName, { type: 'image/png' });
     const data = { files: [file], text: `Play ${APP_NAME}: ${location.origin}${location.pathname}` };
     if (navigator.canShare?.(data)) {
       await navigator.share(data);

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { LEVELS, type Level } from '../game/bot';
 import type { Format } from '../game/engine';
 import { type Rules, maxPlayers } from '../game/rules';
-import type { BotId } from '../net/solo';
+import type { SoloSetup } from '../net/solo';
 import { Avatar } from './art/Avatar';
 import { Icon } from './art/Icon';
 import { HouseRules, saveRules, savedRules } from './HouseRules';
@@ -13,9 +13,16 @@ import { MenuButton } from './Menu';
 import type { AvatarId } from './players';
 import { TOUR, progress, venueOpen } from './progress';
 import { play } from './sounds';
+import { PERKS } from '../game/perks';
+import { DAILY_ROUNDS, daily, dailySetup, dailyText, ordinal, twistFor } from './daily';
+import { dayNumber } from './day';
+import { STAGES, bestRun, choosePerk, newRun, run, saveRun } from './gauntlet';
+import { lastChampion, leagueGames, standings, thisWeek } from './league';
+import { plainName } from './players';
+import { shareText } from './shareCard';
 import { findFelt } from './theme';
 
-export interface BotChoice { level: Level; bots: number | BotId[]; format: Format; rules: Rules; limit: number; venue?: string }
+export type BotChoice = SoloSetup;
 
 function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
   return (
@@ -48,14 +55,14 @@ export function Tour({ onBack, onPlay }: { onBack: () => void; onPlay: (index: n
           const current = open && !stars[v.id];
           return (
             <li key={v.id}>
-              <button className={`venue${current ? ' current' : ''}`} disabled={!open} onClick={() => { play('select'); onPlay(i); }}
+              <button className={`venue${current ? ' current' : ''}${v.boss ? ' boss' : ''}`} disabled={!open} onClick={() => { play('select'); onPlay(i); }}
                 ref={current ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined}
                 style={{ background: `radial-gradient(120% 140% at 80% 0%, ${f.light}, ${f.dark} 70%)` }}>
                 <span className="venue-no">{i + 1}</span>
                 <span className="venue-text">
                   <b>{v.name}</b>
                   <small>{v.blurb}</small>
-                  <span className="venue-meta">{v.level} · to {v.limit}</span>
+                  <span className="venue-meta">{v.boss ? 'boss' : v.level} · to {v.limit}</span>
                 </span>
                 <span className="venue-side">
                   {open ? <Stars n={stars[v.id] ?? 0} /> : <Icon name="lock" />}
@@ -103,11 +110,12 @@ export function QuickGame({ onBack, onStart }: { onBack: () => void; onStart: (c
   );
 }
 
-export function Friends({ name, avatar, onProfile, onBack, onCreate, onJoin, code, onCode, busy, error, testMode }: {
+export function Friends({ name, avatar, onProfile, onBack, onLeague, onCreate, onJoin, code, onCode, busy, error, testMode }: {
   name: string;
   avatar: AvatarId;
   onProfile: (name: string, avatar: AvatarId) => void;
   onBack: () => void;
+  onLeague: () => void;
   onCreate: () => void;
   onJoin: () => void;
   code: string;
@@ -132,9 +140,141 @@ export function Friends({ name, avatar, onProfile, onBack, onCreate, onJoin, cod
         <p className="muted">Open a private table and send your friends the link.</p>
         <button className={`btn${code.length === 5 ? '' : ' gold'}`} disabled={busy} onClick={onCreate}>Create room</button>
       </section>
+      <button className="btn" onClick={onLeague}><Icon name="trophy" />Friends' league</button>
       {error && <p className="error centre" role="alert">{error}</p>}
       {testMode && <p className="muted centre">Test mode: rooms work only between tabs of this browser.</p>}
       {editing && <ProfileSheet name={name} avatar={avatar} onSave={onProfile} onClose={() => setEditing(false)} />}
+    </Page>
+  );
+}
+
+export function DailyScreen({ onBack, onPlay }: { onBack: () => void; onPlay: () => void }) {
+  const day = dayNumber();
+  const [today] = useState(() => daily(day));
+  const [note, setNote] = useState('');
+  const setup = dailySetup(day);
+  const result = today?.result;
+  const share = async () => {
+    const outcome = await shareText(dailyText(today!, location.origin + location.pathname));
+    setNote(outcome === 'copied' ? 'Copied. Paste it to your friends.' : outcome === 'failed' ? "Couldn't share" : '');
+  };
+  return (
+    <Page title="Daily Deal" onBack={onBack}>
+      <section className="ticket">
+        <p className="eyebrow">Day {day}</p>
+        <h2>{twistFor(day).name}</h2>
+        <p className="muted">Everyone gets these cards and these opponents today. {DAILY_ROUNDS} rounds, lowest score wins, one try.</p>
+        <span className="faces big">{(setup.bots as Exclude<SoloSetup['bots'], number>).map((b) => <Avatar key={b} id={b} />)}</span>
+      </section>
+      {result ? (
+        <section className="panel stack centre">
+          <p className="marks" aria-label="Your rounds">{today!.marks.join('') || '—'}</p>
+          <p>{result === 'quit' ? 'You gave this one up.' : <><b>{ordinal(result.place)} of {result.of}</b> with {result.score} points</>}</p>
+          <button className="btn gold" onClick={share}><Icon name="share" />Share my result</button>
+          {note && <p className="muted" role="status">{note}</p>}
+          <p className="muted">New cards at midnight.</p>
+        </section>
+      ) : (
+        <p className="muted centre">🟩 round won · 🟨 lost · 🟥 caught declaring</p>
+      )}
+      {!result && (
+        <div className="sticky">
+          <button className="btn gold big" onClick={() => { play('tap'); onPlay(); }}>{today ? 'Carry on' : "Play today's deal"}</button>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+export function Gauntlet({ onBack, onFight }: { onBack: () => void; onFight: () => void }) {
+  const [state, setState] = useState(run);
+  const keep = (next: ReturnType<typeof run>) => { saveRun(next); setState(next); };
+  const at = state?.stage ?? 0;
+  const live = state && !state.over;
+  return (
+    <Page title="The Gauntlet" onBack={onBack}>
+      <p className="muted centre">
+        {state?.over === 'won' ? 'You ran the whole Gauntlet. Legendary.'
+          : state?.over === 'lost' ? `Your run ended after ${at} ${at === 1 ? 'win' : 'wins'}.`
+            : `${STAGES.length} fights. Pick a perk after each win. One loss ends the run.`}
+        {bestRun() > 0 && ` Best: ${bestRun()} of ${STAGES.length}.`}
+      </p>
+      {state?.offer && (
+        <section className="offer" aria-label="Choose a perk">
+          <p className="eyebrow">Choose your perk</p>
+          {state.offer.map((p, i) => (
+            <button key={p} className="perk-card" style={{ animationDelay: `${i * 90}ms` }} onClick={() => { play('level'); keep(choosePerk(state, p)); }}>
+              <i>{PERKS[p].icon}</i><span><b>{PERKS[p].name}</b><small>{PERKS[p].note}</small></span>
+            </button>
+          ))}
+        </section>
+      )}
+      {!!state?.perks.length && (
+        <ul className="perk-row" aria-label="Your perks">
+          {state.perks.map((p) => <li key={p} title={PERKS[p].note}>{PERKS[p].icon} {PERKS[p].name}</li>)}
+        </ul>
+      )}
+      <ol className="ladder">
+        {STAGES.map((s, i) => (
+          <li key={s.name} className={state && i < at ? 'beaten' : live && i === at ? 'next' : ''}>
+            <span className="faces">{s.bots.map((b) => <Avatar key={b} id={b} />)}</span>
+            <span>
+              <b>{s.name}</b>
+              <small>{s.boss ? `Boss: ${s.boss.map((p) => PERKS[p].name.toLowerCase()).join(', ')}${s.veil ? ', hidden cards' : ''}` : `${s.level} · to ${s.limit}`}</small>
+            </span>
+            {state && i < at && <Icon name="check" className="gold-text" />}
+          </li>
+        ))}
+      </ol>
+      {!state?.offer && (
+        <div className="sticky">
+          {live
+            ? <button className="btn gold big" onClick={() => { play('tap'); onFight(); }}>Fight {STAGES[at].name}</button>
+            : <button className="btn gold big" onClick={() => { play('tap'); keep(newRun()); }}>{state ? 'Start a new run' : 'Start a run'}</button>}
+        </div>
+      )}
+    </Page>
+  );
+}
+
+export function League({ me, onBack }: { me: string; onBack: () => void }) {
+  const [games] = useState(leagueGames);
+  const [span, setSpan] = useState<'week' | 'all'>('week');
+  const [note, setNote] = useState('');
+  const table = span === 'week' ? thisWeek(games) : standings(games);
+  const champion = lastChampion(games);
+  const mine = plainName(me);
+  const share = async () => {
+    const lines = table.map((r, i) => `${i + 1}. ${r.name} ${r.wins} ${r.wins === 1 ? 'win' : 'wins'} from ${r.games}`);
+    const outcome = await shareText(`Below 10 · ${span === 'week' ? "this week's league" : 'all-time league'}\n${lines.join('\n')}\n${location.origin}${location.pathname}`);
+    setNote(outcome === 'copied' ? 'Copied' : outcome === 'failed' ? "Couldn't share" : '');
+  };
+  return (
+    <Page title="Friends' league" onBack={onBack}>
+      <div className="seg">
+        <button className={span === 'week' ? 'on' : ''} aria-pressed={span === 'week'} onClick={() => setSpan('week')}>This week</button>
+        <button className={span === 'all' ? 'on' : ''} aria-pressed={span === 'all'} onClick={() => setSpan('all')}>All time</button>
+      </div>
+      {champion && <p className="centre champion-line">👑 Last week's champion: <b>{champion}</b></p>}
+      {table.length ? (
+        <>
+          <ol className="table-list">
+            {table.map((r, i) => (
+              <li key={r.name} className={r.name === mine ? 'me-row' : ''}>
+                <em>{i === 0 && r.wins > 0 ? '👑' : i + 1}</em>
+                <b>{r.name}</b>
+                <span className="muted">{r.games} played</span>
+                <strong>{r.wins}</strong>
+              </li>
+            ))}
+          </ol>
+          <button className="btn" onClick={share}><Icon name="share" />Send the table to the group</button>
+          {note && <p className="muted centre" role="status">{note}</p>}
+        </>
+      ) : (
+        <p className="muted centre">{span === 'week' ? 'No games with friends yet this week.' : 'Play a game with friends to start the table.'}</p>
+      )}
+      <p className="muted centre fine">Counts the games played on this device with other people. Head-to-head records are under My record.</p>
     </Page>
   );
 }

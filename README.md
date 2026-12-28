@@ -5,7 +5,10 @@ A seven-card "get low and declare" card game for 2 to 6 players. The rules and d
 ## What's in it
 
 - **The Tour:** eight tables to win in order, each with its own opponents, rules and felt, and up to three stars.
-- **Levels:** games earn XP, which opens new card backs and table felts.
+- **Daily Deal:** the same cards and opponents for everyone, three rounds, one try, with a result to share.
+- **The Gauntlet:** seven fights, a new perk after each win, and one loss ends the run.
+- **Levels, missions and streaks:** games earn XP, which opens new card backs and table felts. Card faces, victory effects and characters are earned too.
+- **Friends' league:** a weekly table of the games you play with other people.
 - **Play with friends** by room code or link, and **quick games** against bots that work offline.
 
 ## Run it
