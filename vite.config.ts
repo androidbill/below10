@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // The fonts are kept too, so the game looks the same with no connection.
       workbox: { globPatterns: ['**/*.{js,css,html,woff2,png}'] },
-      includeAssets: ['icon-192.png'],
+      includeAssets: ['icon-192.png', 'apple-touch-icon.png', 'favicon.png'],
       manifest: {
         name: 'Below 10',
         short_name: 'Below 10',
@@ -27,7 +27,7 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),
