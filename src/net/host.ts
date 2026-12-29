@@ -26,6 +26,8 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   let seats: ReturnType<typeof seatsFrom> = [];
 
   let changedAt = 0;
+  /** Extra time before a bot draws, so call-outs don't cover its turn. */
+  let hold = 0;
 
   const publish = () => {
     if (!state) return;
@@ -40,6 +42,11 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     const sameTurn = !freshClock && state && currentPlayer(state.game) === currentPlayer(game);
     // Nobody is waiting on you in a game against bots, so it has no clock.
     const deadline = meta.bots ? 0 : sameTurn ? state!.deadline : backend.now() + (meta.turn ? meta.turn * 1000 : TURN_MS);
+    const { declared, lastMover, moves, turnsTaken } = game.round;
+    hold = turnsTaken === 0 && !lastMover && !declared ? 2000 // the deal
+      : declared && !state?.game.round.declared ? 2200 // "declares!"
+      : !sameTurn && lastMover && (moves[lastMover]?.threw.length ?? 0) > 1 ? 1200 // "Pair!"
+      : 0;
     state = { game, deadline };
     changedAt = backend.now();
     publish();
@@ -113,7 +120,7 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     if (meta.bots && seats.some((s) => s.id === id && s.bot)) {
       // A pause long enough to follow, shorter once only bots are left in the round.
       const watching = game.round.order.includes(backend.uid);
-      if (backend.now() - changedAt < (watching ? 900 : 300)) return;
+      if (backend.now() - changedAt < (watching ? 900 + (game.round.phase === 'draw' ? hold : 0) : 300)) return;
       // With a shared deal, the bots make the same choices for everyone who plays the same way.
       const random = game.seed === undefined ? Math.random : seeded(game.seed, game.roundNo, game.version, 7);
       commit(apply(game, id, chooseAction(botView(game), meta.bots, random)));

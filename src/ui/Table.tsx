@@ -120,6 +120,15 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
     if (combo) sparks(root.current?.querySelector('[data-origin="pile"]') ?? null, thrown.length * 12, 220 + thrown.length * 50);
   }, [combo]);
 
+  // Every turn is announced, once the deal and any bigger call-out are out of the way.
+  const [ready, setReady] = useState(!dealing);
+  useEffect(() => {
+    if (ready) return;
+    const id = setTimeout(() => setReady(true), calm() ? 0 : 2000);
+    return () => clearTimeout(id);
+  }, [ready]);
+  const announce = useMoment(ready && !bursting && !called ? `${game.roundNo}-${game.turnNo}-${game.turnId}` : null, 1500);
+
   // Close to the match total is worth a warning glow.
   const danger = (score: number, limit = game.limit) => game.format === 'match' && !game.rounds && score >= limit * 0.8;
   const mine = game.players.find((p) => p.id === me);
@@ -215,6 +224,11 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
   return (
     <main className={`table${bursting && thrown.length > 2 ? ' shake' : ''}${myTurn ? ' my-turn' : ''}`} ref={root}>
       {bursting && <Burst text={word} />}
+      {announce && (
+        <div key={game.turnId} className={`turn-shout${myTurn ? ' mine' : ''}`} role="status">
+          <b>{myTurn ? 'Your turn' : `${nameOf(game.turnId)}’s turn`}</b>
+        </div>
+      )}
       {called && declarer && (
         <button className="splash" onClick={() => setCalled(false)}>
           <Face name={declarer.name} />
