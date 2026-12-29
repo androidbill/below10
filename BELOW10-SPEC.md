@@ -59,7 +59,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Tablets** show the phone layout scaled up (up to 1.75 times).
 
-**Reactions.** Six emoji buttons during a game; a tap floats that emoji, with the sender's name, on everyone's screen. Your own points are shown, centred, above the emoji buttons.
+**Reactions.** Twelve emoji buttons, in two rows, during a game; a tap floats that emoji, with the sender's name, on everyone's screen. Your own points are shown, centred, above the emoji buttons.
 
 **Turn timer.** In online rooms the host picks 30, 45 (default) or 60 seconds a turn. Bot games have no timer.
 

@@ -5,7 +5,7 @@ import { Icon } from './art/Icon';
 import { plainName } from './players';
 import { play } from './sounds';
 
-const EMOJIS = ['👏', '🔥', '😮', '😂', '😭', '👍'];
+const EMOJIS = ['👏', '🔥', '😮', '😂', '😭', '👍', '😠', '😡', '🤬', '😈', '👿', '🖕'];
 const FLOAT_MS = 2800;
 const WAIT_MS = 1200;
 

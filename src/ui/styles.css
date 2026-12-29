@@ -300,7 +300,7 @@ li.danger .score { color: var(--danger); }
 .me span { display: flex; flex-direction: column; min-width: 56px; }
 .me.danger b { color: var(--danger); }
 .react { position: relative; }
-.react-tray { position: absolute; right: 0; bottom: 52px; z-index: 20; display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: #12151a; border: 1px solid var(--line); box-shadow: 0 10px 24px rgb(0 0 0 / .5); animation: pop .25s var(--spring); }
+.react-tray { position: absolute; right: 0; bottom: 52px; z-index: 20; display: grid; grid-template-columns: repeat(6, 40px); gap: 2px; padding: 6px; border-radius: 26px; background: #12151a; border: 1px solid var(--line); box-shadow: 0 10px 24px rgb(0 0 0 / .5); animation: pop .25s var(--spring); }
 .react-tray button { width: 40px; height: 40px; font-size: 22px; border-radius: 50%; }
 
 .hand { --step: min(calc(var(--cw) * .8), calc((min(100vw, 760px) - var(--cw) - 34px) / (var(--n) - 1))); display: flex; justify-content: center; align-items: flex-start; min-height: calc(var(--cw) * 1.4 + 36px); padding-top: 22px; }
