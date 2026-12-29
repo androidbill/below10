@@ -69,7 +69,7 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 
 **Stats and achievements.** Each phone keeps its own figures, split into games with people and against bots, head-to-head records, and twelve achievements. A finished game can be shared as a picture.
 
-**Table.** Players sit round a felt table; J, Q, K and jokers have their own emblems.
+**Table.** Seats are shuffled for every new game and rematch (the Daily Deal shuffles the same way for everyone). Players sit round a felt table; J, Q, K and jokers have their own emblems.
 
 **Scoring settings** (on unless switched off)
 - Winner scores 0: a winning declare adds nothing.

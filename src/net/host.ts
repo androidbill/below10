@@ -3,7 +3,7 @@ import { type Format, type Game, apply, autoPlay, currentPlayer, newGame, nextRo
 import type { Backend } from './backend';
 import { type Rules, maxPlayers } from '../game/rules';
 import { type Meta, type Request, TURN_MS, handState, paths, publicState, rematchVotes, seatsFrom } from './room';
-import { seeded } from '../game/cards';
+import { seeded, shuffle } from '../game/cards';
 
 export interface Host {
   start(): void;
@@ -75,7 +75,8 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   };
 
   const begin = (waiting = seats) => {
-    const table = waiting.slice(0, maxPlayers(meta.rules));
+    // Who gets a seat goes by who joined first; where they sit is drawn afresh every game.
+    const table = shuffle(waiting.slice(0, maxPlayers(meta.rules)), meta.seed === undefined ? Math.random : seeded(meta.seed, 99));
     if (table.length < 2) return;
     const version = state?.game.version ?? 0;
     meta = { ...meta, status: 'started' };
