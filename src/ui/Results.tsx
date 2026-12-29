@@ -8,7 +8,7 @@ import type { Screen } from './App';
 import { Face } from './art/Avatar';
 import { Icon } from './art/Icon';
 import { CardView } from './CardView';
-import { Burst, CountUp, useMoment } from './effects';
+import { Burst, CountUp, useFit, useMoment } from './effects';
 import { cheer, sparks } from './fx';
 import { daily, dailyText, finishDaily, markRound, ordinal } from './daily';
 import { recordFight, run } from './gauntlet';
@@ -184,6 +184,9 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
     return sum < declared ? 'Lower!' : sum === declared ? 'Matched!' : '';
   };
 
+  const body = useRef<HTMLDivElement>(null);
+  useFit(body);
+
   const moment = highlight(result, (id) => (id === me ? 'You' : plainName(player(id)?.name ?? '?')));
   const penalty = result.declarer === null ? 0 : result.added[result.declarer] - declared;
   const today = mode === 'daily' && over ? daily() : null;
@@ -210,6 +213,8 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
         <h1>{over ? 'Final result' : game.rounds ? `Round ${game.roundNo} of ${game.rounds}` : `Round ${game.roundNo}`}</h1>
         {menu}
       </header>
+      <div className="fit-box">
+      <div className="fit" ref={body}>
       <h2 className="verdict" role="status">{!done ? 'Who went lowest?' : out && !game.winners.length ? "You're out" : over ? `${winners(game.winners)} the game!` : `${winners(result.winners)} the round`}</h2>
       <p className="muted centre">
         {!done
@@ -230,7 +235,7 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
         </div>
       )}
 
-      <ul className="reveal">
+      <ul className={`reveal${game.players.length > 4 ? ' dense' : ''}`}>
         {[...order, ...game.players.map((p) => p.id).filter((id) => !result.hands[id])].map((id, i) => {
           const p = player(id)!;
           const cards = result.hands[id];
@@ -288,6 +293,8 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
       )}
 
       {sent && <p className="muted centre" role="status">{sent}</p>}
+      </div>
+      </div>
 
       <div className="sticky">
         <div className="row-gap">
@@ -341,6 +348,8 @@ function Finale({ game, me, venue, mode, iWon, reward, unlocked, onDone }: {
   const [filled, setFilled] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const up = after.level > before.level;
+  const inner = useRef<HTMLDivElement>(null);
+  useFit(inner);
   useEffect(() => {
     if (!reward) return;
     const ids = [
@@ -360,7 +369,7 @@ function Finale({ game, me, venue, mode, iWon, reward, unlocked, onDone }: {
 
   return (
     <div className="finale" ref={box}>
-      <div className="finale-in">
+      <div className="finale-in" ref={inner}>
         <div className={`champion${iWon ? '' : ' lost'}`}>
           {iWon && <span className="rays" aria-hidden="true" />}
           <Face name={champion?.name ?? ''} />

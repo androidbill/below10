@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { calm } from './motion';
 
 /** A big word that slaps onto the screen and gets out of the way by itself. */
@@ -21,6 +21,28 @@ export function useMoment(key: string | null, ms: number) {
     return () => clearTimeout(id);
   }, [key, ms]);
   return showing !== null && showing === key;
+}
+
+/** Shrinks an element just enough to fit its parent's height, so the screen never scrolls. */
+export function useFit(ref: RefObject<HTMLElement | null>) {
+  const fit = () => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    el.style.zoom = '1';
+    const need = el.offsetHeight;
+    if (need > box.clientHeight) el.style.zoom = String(box.clientHeight / need);
+  };
+  // Every redraw can add a line, and turning the phone changes the room there is.
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const box = ref.current?.parentElement;
+    if (!box) return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    void document.fonts.ready.then(fit);
+    return () => watch.disconnect();
+  }, []);
 }
 
 /** A number that rolls up to its value when it first appears. */

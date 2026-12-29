@@ -411,6 +411,51 @@ li.danger .score { color: var(--danger); }
 .faces.big { max-width: none; justify-content: center; }
 .faces.big .avatar { width: 58px; height: 58px; margin: 0 -4px; border-width: 2px; }
 .marks { font-size: 26px; letter-spacing: .12em; }
+
+/* ---------- Results and the win screen: all on one screen ---------- */
+.page.results { height: 100dvh; flex: none; gap: 8px; }
+.results .topbar, .results .sticky { flex: none; }
+.results .sticky { margin-top: 0; padding-top: 0; }
+.fit-box { flex: 1; min-height: 0; overflow: hidden; }
+.fit { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+.results .verdict { font-size: 24px; }
+.results .highlight { padding: 6px 8px 6px 14px; }
+.results .highlight b { font-size: 18px; }
+.results .reveal { gap: 6px; }
+.results .reveal li { grid-template-columns: 38px 1fr auto; gap: 2px 10px; padding: 7px 10px; border-radius: 16px; }
+.results .reveal li > .avatar { grid-row: span 2; width: 38px; height: 38px; }
+.results .reveal .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.results .reveal .score { grid-column: 3; grid-row: 1 / span 2; }
+.results .minihand { grid-column: 2; margin: 0; min-height: 36px; gap: 2px; }
+.results .minihand .card { flex-basis: 28px; }
+.results .minihand strong { font-size: 20px; padding-left: 4px; }
+.results .medals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.results .medals li { gap: 8px; padding: 5px 8px; border-radius: 12px; font-size: 13px; line-height: 1.2; }
+.results .medals i { width: 30px; height: 30px; font-size: 16px; }
+.results .medals span { font-size: 11px; }
+.results .marks { font-size: 20px; }
+/* A full table gets one line a player. */
+.results .reveal.dense { gap: 4px; }
+.results .reveal.dense li { grid-template-columns: 28px 56px 1fr 46px; gap: 6px; padding: 4px 8px; border-radius: 12px; }
+.results .reveal.dense li > .avatar { width: 28px; height: 28px; }
+.results .reveal.dense .who { flex-direction: column; align-items: flex-start; gap: 1px; font-size: 13px; line-height: 1.15; overflow: hidden; }
+.results .reveal.dense .who b { gap: 3px; white-space: nowrap; }
+.results .reveal.dense .who .icon { width: 12px; height: 12px; }
+.results .reveal.dense .tag, .results .reveal.dense .who small { font-size: 8px; padding: 0 5px; }
+.results .reveal.dense li > *, .results .reveal.dense li > .avatar, .results .reveal.dense li > .score { grid-row: 1; }
+.results .reveal.dense .minihand { grid-column: 3; min-height: 30px; min-width: 0; gap: 1px; }
+.results .reveal.dense .minihand .card { flex-basis: 22px; border-radius: 4px; }
+.results .reveal.dense .minihand strong { font-size: 17px; }
+.results .reveal.dense .score { grid-column: 4; line-height: 1.1; }
+.results .reveal.dense .score em { font-size: 16px; }
+.results .reveal.dense .score span { font-size: 10px; }
+/* The buttons sit side by side, leaving the height for the hands. */
+.results .row-gap { align-items: center; }
+.results .row-gap .grow { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.results .row-gap .grow > * { flex: 1 1 130px; }
+.results .row-gap .grow .btn { min-height: 48px; padding-top: 8px; padding-bottom: 8px; font-size: 16px; line-height: 1.15; }
+.finale { overflow: hidden; }
+.finale-in { gap: 8px; padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
 .offer { display: flex; flex-direction: column; gap: 10px; }
 .perk-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 20px; text-align: left; border: 1px solid var(--gold); background: linear-gradient(120deg, rgb(233 196 106 / .22), var(--surface)); animation: drop .45s var(--spring) backwards; }
 .perk-card i { font-style: normal; font-size: 30px; }
