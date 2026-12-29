@@ -2,6 +2,7 @@ import type { Level } from '../game/bot';
 import type { Card } from '../game/cards';
 import type { Tally } from '../game/tally';
 import { type Action, type Format, type Game, type Move, type Player, type RoundResult, MIN_PLAYERS, SCORE_LIMIT, currentPlayer, declareMax, hasPerk, limitFor } from '../game/engine';
+import type { Knockout } from '../game/night';
 import type { Perk, Power } from '../game/perks';
 import { CLASSIC, STANDARD, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from './backend';
@@ -17,7 +18,13 @@ export interface Meta { status: 'lobby' | 'started' | 'ended'; format: Format; b
   /** The Daily Deal or a Gauntlet fight, both against bots. */
   mode?: 'daily' | 'gauntlet'; seed?: number; rounds?: number; perks?: Record<string, Perk[]>;
   /** Seats that hide how many cards they hold every other turn. */
-  veil?: string[] }
+  veil?: string[];
+  /** A night of games that knocks out the last player each time. */
+  knockout?: boolean;
+  /** What whoever comes last has to do. */
+  stake?: string;
+  /** Names the room's creator has given people, by seat. */
+  names?: Record<string, string> }
 /** `again` is the version of the finished game this player wants to replay. */
 export interface Seat { name: string; joinedAt: number; bot?: boolean; again?: number }
 /** What every player may see. Other hands appear only in `result`. */
@@ -48,6 +55,8 @@ export interface PublicState {
   winners: string[];
   tally: Record<string, Tally>;
   wins: Record<string, number>;
+  crown?: string[];
+  knockout?: Knockout;
 }
 export interface HandState {
   cards: Card[]; drawnFromPile: Card | null; drawn: Card | null;
@@ -125,6 +134,8 @@ export function publicState(game: Game, deadline: number, veil: string[] = []): 
     winners: game.winners,
     tally: game.tally ?? {},
     wins: game.wins ?? {},
+    crown: game.crown,
+    knockout: game.knockout,
   };
 }
 

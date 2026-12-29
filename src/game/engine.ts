@@ -12,6 +12,7 @@ export const SCORE_LIMIT = 50;
 export const TURNS_EACH = 12;
 export const MIN_PLAYERS = 2;
 
+import type { Knockout } from './night';
 import { NO_TALLY, type Tally } from './tally';
 
 export type Format = 'match' | 'single';
@@ -83,13 +84,17 @@ export interface Game {
   /** A game of this many rounds, won by the lowest score. Nobody is put out. */
   rounds?: number;
   perks?: Record<string, Perk[]>;
+  crown?: string[];
+  knockout?: Knockout;
 }
 
 export const hasPerk = (game: Game, id: string, perk: Perk) => !!game.perks?.[id]?.includes(perk);
 export const declareMax = (game: Game, id: string) => (hasPerk(game, id, 'reach') ? REACH_MAX : DECLARE_MAX);
 export const limitFor = (game: Game, id: string) => (game.limit ?? SCORE_LIMIT) + (hasPerk(game, id, 'cushion') ? CUSHION : 0);
 
-export interface Extras { seed?: number; rounds?: number; perks?: Record<string, Perk[]> }
+export interface Extras { seed?: number; rounds?: number; perks?: Record<string, Perk[]>;
+  /** Winners of the last game at this table. */
+  crown?: string[]; knockout?: Knockout }
 
 type Random = () => number;
 
@@ -117,17 +122,19 @@ export function newGame(
   extras: Extras = {},
 ): Game {
   if (seats.length < MIN_PLAYERS || seats.length > maxPlayers(rules)) throw new Error(`Need 2 to ${maxPlayers(rules)} players`);
-  const { seed, rounds, perks } = extras;
+  const { seed, rounds, perks, crown, knockout } = extras;
   const players = seats.map((s) => ({
-    id: s.id, name: s.name, eliminated: false,
+    // Anyone knocked out earlier keeps their seat and watches.
+    id: s.id, name: s.name, eliminated: !!knockout?.out.includes(s.id),
     score: seats.some((o) => o.id !== s.id && perks?.[o.id]?.includes('headstart')) ? HEADSTART : 0,
   }));
   if (seed !== undefined) random = seeded(seed, 0);
-  const starter = players[Math.floor(random() * players.length)].id;
+  const playing = players.filter((p) => !p.eliminated);
+  const starter = playing[Math.floor(random() * playing.length)].id;
   return {
     version: version + 1, rules, limit, format, players, roundNo: 1, starter, status: 'playing',
     round: deal(orderFrom(players, starter), rules, seed !== undefined ? seeded(seed, 1) : random), result: null, winners: [],
-    seed, rounds, perks,
+    seed, rounds, perks, crown, knockout,
   };
 }
 

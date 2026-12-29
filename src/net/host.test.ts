@@ -98,6 +98,43 @@ describe('host', () => {
     host.stop();
   });
 
+  it('runs a knockout night to a champion, then starts over', async () => {
+    vi.useFakeTimers();
+    const { data, make } = memoryBackends();
+    const [ana, ben, cy] = [make('ana'), make('ben'), make('cy')];
+    const code = await createRoom(ana, 'Ana');
+    await joinRoom(ben, code, 'Ben');
+    await joinRoom(cy, code, 'Cy');
+    const p = paths(code);
+    const table = () => JSON.parse(data.get(p.public)!) as PublicState;
+    const host = await runHost(ana, code);
+    host.setKnockout(true);
+    host.setLimit(1);
+    host.start();
+    await vi.advanceTimersByTimeAsync(0);
+    // The clock plays for everyone.
+    const finish = async () => {
+      for (let i = 0; i < 300 && table().status !== 'matchOver'; i++) {
+        if (table().status === 'roundOver') host.nextRound();
+        await vi.advanceTimersByTimeAsync(TURN_MS + 1000);
+      }
+      expect(table().status).toBe('matchOver');
+    };
+    const out = [];
+    for (let game = 0; game < 3; game++) {
+      await finish();
+      out.push(table().knockout!.out.length);
+      const winners = table().winners;
+      host.rematch();
+      for (const [id, who] of [['ana', ana], ['ben', ben], ['cy', cy]] as const) await voteAgain(who, code, table().version);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(table().crown).toEqual(winners);
+    }
+    // Nobody out, then one, then a fresh night once a champion was found.
+    expect(out).toEqual([0, 1, 0]);
+    host.stop();
+  });
+
   it('keeps you at the table when you replay a bot game', async () => {
     vi.useFakeTimers();
     const store = new Map<string, string>();

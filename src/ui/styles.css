@@ -340,6 +340,57 @@ li.danger .score { color: var(--danger); }
 .turn-shout.mine b { color: var(--gold-hi); }
 /* Keeps its space, so nothing jumps when it arrives. */
 .btn.held { visibility: hidden; }
+.seats li { cursor: pointer; }
+.crown { position: absolute; top: -12px; left: 50%; translate: -50% 0; font-style: normal; font-size: 18px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .6)); }
+.me { position: relative; }
+.me > .crown { top: -13px; left: 20px; }
+.aim { position: fixed; left: 50%; bottom: 38%; translate: -50% 0; z-index: 22; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; width: max-content; max-width: 96vw; padding: 8px 12px; border-radius: 26px; background: #12151a; border: 1px solid var(--gold); box-shadow: 0 12px 30px rgb(0 0 0 / .6); animation: pop .25s var(--spring); }
+.aim b { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--gold); }
+.aim button { width: 40px; height: 40px; font-size: 24px; border-radius: 50%; }
+.aim .shut { font-size: 16px; color: var(--muted); }
+.thrown { position: fixed; z-index: 44; font-size: 34px; pointer-events: none; }
+.stake-line { text-align: center; font-size: 12px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
+.stake { display: flex; flex-direction: column; gap: 8px; }
+.stake input { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 14px; background: rgb(0 0 0 / .32); border: 1px solid var(--line); color: inherit; font: inherit; }
+.stake .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.stake .chip.on { background: var(--gold); color: #2a1c02; }
+.feud { text-align: center; font-size: 13px; font-weight: 700; color: var(--gold-hi); }
+.feud small { display: block; font-weight: 500; color: var(--muted); }
+.forfeit { text-align: center; padding: 6px 12px; border-radius: 14px; border: 1px solid #ff9aa4; background: rgb(190 10 40 / .25); overflow-wrap: anywhere; }
+.fit .pair { display: flex; gap: 8px; }
+.fit .pair > * { flex: 1; }
+.seatlist .rival { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.aim .chip { width: auto; height: 36px; font-size: 13px; }
+.rename { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; background: rgb(0 0 0 / .32); border: 1px solid var(--line); color: inherit; font: inherit; text-align: center; }
+/* ---------- Home: all on one screen ---------- */
+.page.home { height: 100dvh; flex: none; gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+.home .fit-box { display: flex; flex-direction: column; }
+.home .fit { flex: 1 0 auto; gap: 10px; }
+.home .hero { min-height: 0; }
+.home .hero-cards { --cw: min(64px, 7.4vh); }
+.home .logo { font-size: clamp(40px, min(17vw, 8.4vh), 84px); }
+.home .tagline { font-size: 14px; }
+.home .tiles { gap: 8px; }
+.home .tile { min-height: 58px; padding: 6px 12px; border-radius: 18px; }
+.home .tile.gold { min-height: 66px; }
+.home .tile > i { width: 40px; height: 40px; border-radius: 13px; }
+.home .tile b { font-size: 17px; line-height: 1.2; }
+.home .tile small { font-size: 12px; line-height: 1.25; }
+.home .missions { padding-top: 10px; padding-bottom: 10px; }
+.home .missions ul { gap: 1px; margin-top: 3px; }
+.home .missions li { font-size: 13px; }
+/* On a short screen the menu goes two across. */
+@media (max-height: 760px) {
+  .home .tiles { display: grid; grid-template-columns: 1fr 1fr; }
+  .home .tile { gap: 8px; padding: 6px 8px; }
+  .home .tile > i { width: 32px; height: 32px; border-radius: 10px; }
+  .home .tile > svg, .home .tile > .icon { display: none; }
+  .home .tile.gold { grid-column: 1 / -1; }
+  /* Nothing is left on a row by itself at half width. */
+  .home .tiles > .gold ~ .tile:last-child:nth-child(even), .home .tiles:not(:has(.gold)) > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .home .tile b { font-size: 15px; }
+  .home .tile small { font-size: 11px; }
+}
 .shake { animation: shake .5s linear; }
 .slam { animation: slam .35s var(--spring); }
 .dots i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; animation: dot 1s infinite; }

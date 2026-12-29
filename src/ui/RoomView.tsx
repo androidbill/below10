@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MIN_PLAYERS, SCORE_LIMIT } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from '../net/backend';
+import { isRude } from '../net/names';
 import { type Request, TURN_SECONDS, paths, voteAgain } from '../net/room';
 import type { Screen } from './App';
 import { Face } from './art/Avatar';
@@ -9,7 +10,9 @@ import { Icon } from './art/Icon';
 import { HouseRules, saveRules } from './HouseRules';
 import { MatchTotal, saveLimit } from './MatchTotal';
 import { MenuButton } from './Menu';
-import { plainName } from './players';
+import { rivals } from './night';
+import { fullName, parseName, plainName } from './players';
+import { Rename } from './Rename';
 import { TOUR, type Venue } from './progress';
 import { finishDaily } from './daily';
 import { STAGES, recordFight } from './gauntlet';
@@ -28,7 +31,12 @@ export function RoomView({ backend, code, onExit, onVenue }: {
   onExit: (finished: boolean, to: Screen) => void;
   onVenue?: (index: number) => void;
 }) {
-  const { hostId, isHost, meta, seats, online, game, hand, host } = useRoom(backend, code);
+  const { hostId, isHost, meta, seats: ownSeats, online, game: ownGame, hand, host } = useRoom(backend, code);
+  // The creator's choice of name wins over the player's own, on every screen.
+  const names = meta?.names;
+  const seats = useMemo(() => renamed(ownSeats, names), [ownSeats, names]);
+  const game = useMemo(() => ownGame && { ...ownGame, players: renamed(ownGame.players, names) }, [ownGame, names]);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const me = backend.uid;
   useGameSounds(game, me);
   const reactions = useReactions(backend, code, online, seats);
@@ -86,15 +94,24 @@ export function RoomView({ backend, code, onExit, onVenue }: {
         limit={meta.limit ?? SCORE_LIMIT}
         onLimit={(n) => { saveLimit(n); host.current?.setLimit(n); }}
         onRules={(r) => { saveRules(r); host.current?.setRules(r); }}
-        onFormat={(f) => host.current?.setFormat(f)}
+        knockout={!!meta.knockout}
+        stake={meta.stake ?? ''}
+        onStake={(s) => host.current?.setStake(s)}
+        onFormat={(f) => {
+          host.current?.setKnockout(f === 'knockout');
+          if (f !== 'knockout') host.current?.setFormat(f);
+        }}
         onStart={() => host.current?.start()}
+        onRename={setRenaming}
       />
     );
   } else if (game.status === 'playing') {
-    body = <Table key={game.roundNo} backend={backend} code={code} game={game} hand={hand} online={online} seats={seats} react={reactions.bar} menu={menu} venue={title} />;
+    body = <Table key={game.roundNo} backend={backend} code={code} game={game} hand={hand} online={online} seats={seats} react={reactions.bar} menu={menu} venue={title} stake={solo ? undefined : meta.stake} onThrow={reactions.throwAt} onRename={isHost && !solo ? setRenaming : undefined} />;
   } else {
     body = (
       <Results key={game.version} game={game} me={me} isHost={isHost}
+        code={code}
+        stake={solo ? undefined : meta.stake}
         solo={solo}
         level={meta.bots}
         mode={mode}
@@ -121,6 +138,10 @@ export function RoomView({ backend, code, onExit, onVenue }: {
       {body}
       {hostAway && <p className="banner" role="status">The host is away. The game is paused.</p>}
       {reactions.layer}
+      {renaming && (
+        <Rename name={seats.find((s) => s.id === renaming)?.name ?? ''} onClose={() => setRenaming(null)}
+          onSave={(name) => host.current?.rename(renaming, name)} />
+      )}
       {leaving && (
         <Confirm
           title={mode === 'daily' ? "Give up today's deal?" : mode === 'gauntlet' ? 'End your run?' : solo ? 'End this game?' : 'Leave the table?'}
@@ -142,6 +163,10 @@ export function RoomView({ backend, code, onExit, onVenue }: {
   );
 }
 
+function renamed<T extends { id: string; name: string }>(people: T[], names?: Record<string, string>): T[] {
+  return people.map((p) => (names?.[p.id] ? { ...p, name: fullName(parseName(p.name).avatar, names[p.id]) } : p));
+}
+
 function Waiting({ text, menu }: { text: string; menu: React.ReactNode }) {
   return (
     <main className="page waiting">
@@ -161,6 +186,26 @@ function Over({ text, onMenu }: { text: string; onMenu: () => void }) {
   );
 }
 
+const STAKES = ['Makes the tea', 'Does the washing up', 'Buys the next round', 'Sings a song'];
+
+/** The host's forfeit for whoever comes last. */
+function Stake({ value, onChange }: { value: string; onChange: (s: string) => void }) {
+  const [text, setText] = useState(value);
+  const set = (next: string) => {
+    setText(next);
+    if (!isRude(next)) onChange(next.trim());
+  };
+  return (
+    <section className="stake">
+      <p className="eyebrow">Loser's forfeit (optional)</p>
+      <input value={text} maxLength={40} placeholder="Nothing at stake" aria-label="Forfeit for last place" onChange={(e) => set(e.target.value)} />
+      <div className="chips">
+        {STAKES.map((s) => <button key={s} className={`chip${value === s ? ' on' : ''}`} onClick={() => set(value === s ? '' : s)}>{s}</button>)}
+      </div>
+    </section>
+  );
+}
+
 function Lobby(props: {
   menu: React.ReactNode;
   onBack: () => void;
@@ -176,14 +221,19 @@ function Lobby(props: {
   onLimit: (n: number) => void;
   rules: Rules;
   onRules: (r: Rules) => void;
-  onFormat: (f: 'match' | 'single') => void;
+  onFormat: (f: 'match' | 'single' | 'knockout') => void;
+  knockout: boolean;
+  stake: string;
+  onStake: (s: string) => void;
   onStart: () => void;
+  onRename: (id: string) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}${location.pathname}?room=${props.code}`;
   const isHost = props.me === props.hostId;
   const limit = maxPlayers(props.rules);
   const seats = props.seats.slice(0, limit);
+  const met = rivals();
   const share = async () => {
     if (navigator.share) return void navigator.share({ title: 'Below 10', url: link }).catch(() => {});
     await navigator.clipboard.writeText(link).then(() => setCopied(true), () => {});
@@ -204,8 +254,12 @@ function Lobby(props: {
         {seats.map((s) => (
           <li key={s.id}>
             <Face name={s.name} />
-            <b>{plainName(s.name)}{s.id === props.me ? ' (you)' : ''}</b>
+            <b>
+              {plainName(s.name)}{s.id === props.me ? ' (you)' : ''}
+              {met[s.id] && <small className="rival">You caught them {met[s.id].caught}× · they caught you {met[s.id].caughtBy}×</small>}
+            </b>
             {s.id === props.hostId && <small className="tag">host</small>}
+            {isHost && <button className="chip" aria-label={`Rename ${plainName(s.name)}`} onClick={() => props.onRename(s.id)}>Rename</button>}
             <i className={props.online[s.id] ? 'dot on' : 'dot'} />
           </li>
         ))}
@@ -217,10 +271,13 @@ function Lobby(props: {
       {isHost ? (
         <>
           <div className="seg">
-            <button className={props.format === 'match' ? 'on' : ''} onClick={() => props.onFormat('match')}>Match</button>
-            <button className={props.format === 'single' ? 'on' : ''} onClick={() => props.onFormat('single')}>Single round</button>
+            <button className={!props.knockout && props.format === 'match' ? 'on' : ''} onClick={() => props.onFormat('match')}>Match</button>
+            <button className={!props.knockout && props.format === 'single' ? 'on' : ''} onClick={() => props.onFormat('single')}>Single round</button>
+            <button className={props.knockout ? 'on' : ''} onClick={() => props.onFormat('knockout')}>Knockout</button>
           </div>
-          {props.format === 'match' && <MatchTotal value={props.limit} onChange={props.onLimit} />}
+          {props.knockout && <p className="muted centre">A match at a time. Last place drops out until one champion is left. Best with 3 or more.</p>}
+          <Stake value={props.stake} onChange={props.onStake} />
+          {(props.knockout || props.format === 'match') && <MatchTotal value={props.limit} onChange={props.onLimit} />}
           <TurnTimer value={props.turn} onChange={props.onTurn} />
           <div className="sticky">
             <button className="btn gold big" disabled={props.seats.length < MIN_PLAYERS} onClick={props.onStart}>
@@ -230,7 +287,8 @@ function Lobby(props: {
         </>
       ) : (
         <>
-          <p className="centre">{props.format === 'match' ? `Match to ${props.limit}` : 'Single round'} · {props.turn}s turns</p>
+          <p className="centre">{props.knockout ? `Knockout night, matches to ${props.limit}` : props.format === 'match' ? `Match to ${props.limit}` : 'Single round'} · {props.turn}s turns</p>
+          {props.stake && <p className="stake-line">Last place: {props.stake}</p>}
           <p className="centre muted">Waiting for the host to start…</p>
         </>
       )}

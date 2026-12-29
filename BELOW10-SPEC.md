@@ -123,6 +123,15 @@ Items marked **(proposed)** are my suggestions, not rules you have chosen.
 - **Collection.** Card faces, victory effects and three characters are earned by levels, streaks, Daily wins, bosses and the Gauntlet.
 - **Friends' league.** Weekly and all-time wins, kept on each device from the games it took part in.
 
+## At the table with friends
+- **Throwables.** Tap a player to throw a tomato, egg, shoe and more at their seat.
+- **Rivalries.** Each phone counts who has caught whom, shown in the lobby and after a catch.
+- **Forfeit and crown.** The host can name what last place has to do. The last winner wears a crown.
+- **Knockout night.** Match after match; last place drops out and watches until a champion is left.
+- **Recap.** Tonight's awards, to share.
+- **Renaming.** The room's creator can rename any player.
+- **One screen.** Home, round results and the win screen never scroll.
+
 ## 4. Backend and hosting
 - **Firebase Anonymous Authentication:** gives each device an identity without a sign-up.
 - **Cloud Firestore or Realtime Database (proposed: Realtime Database):** holds rooms and game state, and shows who is connected.

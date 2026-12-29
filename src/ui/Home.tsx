@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import type { Screen } from './App';
 import { Avatar } from './art/Avatar';
 import { Icon, type IconName } from './art/Icon';
 import { CardView } from './CardView';
+import { useFit } from './effects';
 import { MenuButton } from './Menu';
 import { AVATARS, type AvatarId } from './players';
 import { daily, ordinal, twistFor } from './daily';
@@ -91,6 +92,9 @@ export function Home({ name, avatar, onProfile, go, onContinue, error }: {
     </button>
   );
 
+  const body = useRef<HTMLDivElement>(null);
+  useFit(body);
+
   const result = today?.result;
   const dealNote = !today ? `Day ${day} · ${twistFor(day).name} · one try`
     : !result ? 'In progress: finish your attempt'
@@ -104,6 +108,8 @@ export function Home({ name, avatar, onProfile, go, onContinue, error }: {
         <MenuButton />
       </header>
 
+      <div className="fit-box">
+      <div className="fit" ref={body}>
       <div className="hero">
         <div className="hero-cards" aria-hidden="true">
           {[0, 13, 26, 39].map((c, i) => <CardView key={c} card={c} style={{ '--i': i - 1.5 } as React.CSSProperties} />)}
@@ -133,6 +139,8 @@ export function Home({ name, avatar, onProfile, go, onContinue, error }: {
         </ul>
       </section>
       {error && <p className="error centre" role="alert">{error}</p>}
+      </div>
+      </div>
 
       {editing && <ProfileSheet name={name} avatar={avatar} onSave={onProfile} onClose={() => setEditing(false)} />}
       {lesson && <Tutorial onClose={() => { localStorage.setItem('b10-taught', '1'); setLesson(false); }} />}

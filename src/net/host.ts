@@ -4,6 +4,7 @@ import type { Backend } from './backend';
 import { type Rules, maxPlayers } from '../game/rules';
 import { type Meta, type Request, TURN_MS, handState, paths, publicState, rematchVotes, seatsFrom } from './room';
 import { seeded, shuffle } from '../game/cards';
+import { type Knockout, afterGame } from '../game/night';
 
 export interface Host {
   start(): void;
@@ -12,6 +13,10 @@ export interface Host {
   rematch(): void;
   setFormat(format: Format): void;
   setRules(rules: Rules): void;
+  setKnockout(on: boolean): void;
+  setStake(stake: string): void;
+  /** An empty name goes back to the player's own. */
+  rename(id: string, name: string): void;
   setLimit(limit: number): void;
   setTurn(seconds: number): void;
   stop(): void;
@@ -74,6 +79,18 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     }
   };
 
+  /** Carries the night on, or starts a new one once there's a champion. */
+  const nextKnockout = (last: Game | null, ids: string[]): Knockout => {
+    const stands = last && afterGame(last);
+    if (stands && !stands.champion) {
+      const { entrants } = last.knockout!;
+      // Latecomers watch until the next night.
+      const out = [...stands.out, ...ids.filter((id) => !entrants.includes(id) && !stands.out.includes(id))];
+      if (ids.filter((id) => !out.includes(id)).length >= 2) return { entrants, out };
+    }
+    return { entrants: ids, out: [] };
+  };
+
   const begin = (waiting = seats) => {
     // Who gets a seat goes by who joined first; where they sit is drawn afresh every game.
     const table = shuffle(waiting.slice(0, maxPlayers(meta.rules)), meta.seed === undefined ? Math.random : seeded(meta.seed, 99));
@@ -82,7 +99,11 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     meta = { ...meta, status: 'started' };
     void backend.set(p.meta, JSON.stringify(meta));
     const { seed, rounds, perks } = meta;
-    commit({ ...newGame(table, meta.format, Math.random, version, meta.rules, meta.limit, { seed, rounds, perks }), wins: state?.game.wins }, true);
+    const last = state?.game.status === 'matchOver' ? state.game : null;
+    const knockout = meta.knockout ? nextKnockout(last, table.map((s) => s.id)) : undefined;
+    // A knockout is always played as matches.
+    const format = knockout ? 'match' : meta.format;
+    commit({ ...newGame(table, format, Math.random, version, meta.rules, meta.limit, { seed, rounds, perks, crown: last?.winners, knockout }), wins: state?.game.wins }, true);
   };
 
   const rematch = () => {
@@ -146,6 +167,19 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
     nextRound: () => { if (state?.game.status === 'roundOver') commit(nextRound(state.game), true); },
     setFormat: (format) => {
       meta = { ...meta, format };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    setKnockout: (knockout) => {
+      meta = { ...meta, knockout };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    rename: (id, name) => {
+      const { [id]: _, ...names } = meta.names ?? {};
+      meta = { ...meta, names: name ? { ...names, [id]: name } : names };
+      void backend.set(p.meta, JSON.stringify(meta));
+    },
+    setStake: (stake) => {
+      meta = { ...meta, stake };
       void backend.set(p.meta, JSON.stringify(meta));
     },
     setRules: (rules) => {

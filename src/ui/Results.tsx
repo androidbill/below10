@@ -8,6 +8,9 @@ import type { Screen } from './App';
 import { Face } from './art/Avatar';
 import { Icon } from './art/Icon';
 import { CardView } from './CardView';
+import { afterGame, losers } from '../game/night';
+import { type Award, night, recap, recordRound, rivals } from './night';
+import { Sheet } from './Sheet';
 import { Burst, CountUp, useFit, useMoment } from './effects';
 import { cheer, sparks } from './fx';
 import { daily, dailyText, finishDaily, markRound, ordinal } from './daily';
@@ -28,10 +31,13 @@ const HAND_MS = 750;
 /** The last hand is held back for the drum roll. */
 const LAST_MS = 1500;
 
-export function Results({ game, me, isHost, level, solo, mode, stage, venue, seats, online, menu, onNext, onVote, onRematch, onMenu, onVenue, react }: {
+export function Results({ game, me, code, stake, isHost, level, solo, mode, stage, venue, seats, online, menu, onNext, onVote, onRematch, onMenu, onVenue, react }: {
   game: PublicState;
   me: string;
   isHost: boolean;
+  code: string;
+  /** What last place has to do, in a room with friends. */
+  stake?: string;
   solo: boolean;
   mode?: 'daily' | 'gauntlet';
   /** Which Gauntlet fight this is. */
@@ -107,6 +113,22 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
     markRound(game.roundNo, result.winners.includes(me) ? '🟩' : result.declarer === me && result.declarerBeaten ? '🟥' : '🟨');
   }, [game.version]);
 
+  // Knocked out in an earlier game of the night, so only watching this one.
+  const watching = !!game.knockout?.out.includes(me);
+  useEffect(() => {
+    if (solo) return;
+    recordRound(code, `${game.version}:${game.roundNo}`, {
+      me,
+      names: Object.fromEntries(game.players.map((p) => [p.id, plainName(p.name)])),
+      declarer: result.declarer,
+      declarerBeaten: result.declarerBeaten,
+      declared: result.declarer === null ? 0 : total(result.hands[result.declarer]),
+      winners: result.winners,
+      added: result.added,
+    });
+  }, [game.version]);
+  const [recapping, setRecapping] = useState(false);
+
   const [unlocked, setUnlocked] = useState<string[]>([]);
   const [reward, setReward] = useState<Reward | null>(null);
   const [shareNote, setShareNote] = useState('');
@@ -123,7 +145,7 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
     setShareNote(outcome === 'saved' ? 'Picture saved' : outcome === 'failed' ? "Couldn't make the picture" : '');
   };
   useEffect(() => {
-    if (!over) return;
+    if (!over || watching) return;
     // Version and deal numbers together mark out one game on this device.
     const id = `${game.players.map((p) => `${p.id}-${p.score}`).join()}:${game.version}:${game.roundNo}`;
     const fresh = recordGame(id, {
@@ -138,7 +160,7 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
     if (earned) setReward(earned);
     if (mode === 'daily') finishDaily({ score, place: 1 + game.players.filter((p) => p.score < score).length, of: game.players.length });
     if (mode === 'gauntlet' && stage !== undefined) recordFight(stage, iWon);
-    if (!solo) recordLeague({ id: `${new Date().toDateString()}:${id}`, at: Date.now(), players: named.map((p) => p.name), winners: game.winners.map((w) => plainName(player(w)?.name ?? '?')) });
+    if (!solo) recordLeague({ id: `${new Date().toDateString()}:${id}`, at: Date.now(), players: named.filter((p) => !game.knockout?.out.includes(p.id)).map((p) => p.name), winners: game.winners.map((w) => plainName(player(w)?.name ?? '?')) });
   }, [over, game.version]);
   const played = Object.values(game.wins).reduce((a, b) => a + b, 0);
 
@@ -187,6 +209,16 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
   const body = useRef<HTMLDivElement>(null);
   useFit(body);
 
+  const called = (id: string) => (id === me ? 'You' : plainName(player(id)?.name ?? '?'));
+  const night_ = over && !solo ? recap(night(code)) : [];
+  const stands = over ? afterGame(game) : null;
+  const last = over && stake && !solo ? losers(game) : [];
+  // How it now stands between you and whoever you just caught, or were caught by.
+  const feud = !solo && done && result.declarer !== null && result.declarerBeaten
+    ? (result.declarer === me ? result.winners : result.winners.includes(me) ? [result.declarer] : [])
+      .map((id) => ({ id, r: rivals()[id] })).filter((x) => x.r)
+    : [];
+
   const moment = highlight(result, (id) => (id === me ? 'You' : plainName(player(id)?.name ?? '?')));
   const penalty = result.declarer === null ? 0 : result.added[result.declarer] - declared;
   const today = mode === 'daily' && over ? daily() : null;
@@ -195,6 +227,7 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
 
   return (
     <main className={`page results${caught ? ' shake' : ''}`}>
+      {recapping && <Recap awards={night_} onClose={() => setRecapping(false)} />}
       {caught && <Burst kind="caught" text="CAUGHT!" note={`${declarerName} got caught out: +${penalty}`} />}
       {(knockedOut || knockedAfter) && <Burst kind="out" text="OUT!" note={`${fallen.join(' and ')} reached ${game.limit}`} />}
       {shown < 0 && (
@@ -234,6 +267,16 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
           <button className="round" aria-label="Share this moment" onClick={() => void tell(() => shareMoment(moment.title, moment.note))}><Icon name="share" /></button>
         </div>
       )}
+
+      {feud.map(({ id, r }) => <p key={id} className="feud">You and {r.name}: you've caught them {r.caught}×, they've caught you {r.caughtBy}×</p>)}
+      {done && stands && (
+        <p className="feud">
+          {stands.champion ? `🏆 ${called(stands.champion)} ${stands.champion === me ? 'are' : 'is'} the knockout champion!`
+            : stands.gone ? `${called(stands.gone)} ${stands.gone === me ? 'are' : 'is'} knocked out · ${stands.left.length} left` : ''}
+          {stands.out.length > 0 && <small>Out so far: {stands.out.map(called).join(' → ')}</small>}
+        </p>
+      )}
+      {done && last.length > 0 && <p className="forfeit"><b>{last.map(called).join(' and ')}</b> came last: {stake}</p>}
 
       <ul className={`reveal${game.players.length > 4 ? ' dense' : ''}`}>
         {[...order, ...game.players.map((p) => p.id).filter((id) => !result.hands[id])].map((id, i) => {
@@ -286,7 +329,10 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
               <button className="btn gold" onClick={() => void tell(() => shareText(dailyText(today, location.origin + location.pathname)))}><Icon name="share" />Share my deal</button>
             </>
           ) : (
-            <button className="btn" onClick={share}><Icon name="share" />Share result</button>
+            <div className="pair">
+              <button className="btn" onClick={share}><Icon name="share" />Share result</button>
+              {night_.length > 0 && <button className="btn" onClick={() => setRecapping(true)}>🌙 Tonight's recap</button>}
+            </div>
           )}
           {shareNote && <p className="muted centre" role="status">{shareNote}</p>}
         </>
@@ -403,6 +449,23 @@ function Finale({ game, me, venue, mode, iWon, reward, unlocked, onDone }: {
         <button className="btn gold big" onClick={onDone}>Continue</button>
       </div>
     </div>
+  );
+}
+
+function Recap({ awards, onClose }: { awards: Award[]; onClose: () => void }) {
+  const [note, setNote] = useState('');
+  const share = async () => {
+    const outcome = await shareText(['Below 10: tonight', ...awards.map((a) => `${a.icon} ${a.title}: ${a.who} (${a.note})`)].join('\n'));
+    setNote(outcome === 'copied' ? 'Copied' : outcome === 'failed' ? "Couldn't share" : '');
+  };
+  return (
+    <Sheet title="Tonight's recap" onClose={onClose}>
+      <ul className="medals">
+        {awards.map((a) => <li key={a.title}><i>{a.icon}</i><div><b>{a.title}</b><span>{a.who} · {a.note}</span></div></li>)}
+      </ul>
+      <button className="btn gold" onClick={share}><Icon name="share" />Share the recap</button>
+      {note && <p className="muted centre" role="status">{note}</p>}
+    </Sheet>
   );
 }
 

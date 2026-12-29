@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { total } from './cards';
 import { highlight } from './highlights';
+import { afterGame } from './night';
 import { type Game, apply, currentPlayer, newGame, nextRound, autoPlay, PENALTY } from './engine';
 import { CLASSIC } from './rules';
 
@@ -79,5 +80,28 @@ describe('highlights', () => {
     expect(highlight(round([2], [1]), name)!.title).toBe('Caught by 1');
     expect(highlight(round([1], [2]), name)!.title).toBe('Won by a whisker');
     expect(highlight(round([1], [12]), name)).toBeNull();
+  });
+});
+
+describe('a knockout night', () => {
+  const four = [{ id: 'a', name: 'Ana' }, { id: 'b', name: 'Ben' }, { id: 'c', name: 'Cy' }, { id: 'd', name: 'Dee' }];
+  const entrants = four.map((p) => p.id);
+
+  it('keeps the knocked out in their seats, dealt no cards', () => {
+    for (let n = 0; n < 30; n++) {
+      const g = newGame(four, 'match', Math.random, 0, CLASSIC, 50, { knockout: { entrants, out: ['b'] } });
+      expect(g.round.order).not.toContain('b');
+      expect(g.round.hands.b).toBeUndefined();
+      expect(g.players.find((p) => p.id === 'b')!.eliminated).toBe(true);
+    }
+  });
+
+  it('knocks out one player a game until there is a champion', () => {
+    const finished = (out: string[], scores: number[], winners: string[]) => ({
+      players: four.map((p, i) => ({ ...p, score: scores[i], eliminated: false })), winners, knockout: { entrants, out },
+    });
+    expect(afterGame(finished([], [10, 60, 55, 20], ['a']))).toMatchObject({ gone: 'b', champion: null });
+    expect(afterGame(finished(['b'], [10, 0, 55, 55], ['a']))).toMatchObject({ gone: 'd', left: ['a', 'c'] });
+    expect(afterGame(finished(['b', 'd'], [10, 0, 55, 0], ['a']))).toMatchObject({ gone: 'c', champion: 'a' });
   });
 });

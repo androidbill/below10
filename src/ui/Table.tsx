@@ -11,6 +11,7 @@ import { CardView } from './CardView';
 import { Burst, CountUp, useMoment } from './effects';
 import { sparks } from './fx';
 import { calm, flyBack, useCardMotion } from './motion';
+import { THROWS } from './Reactions';
 import { plainName } from './players';
 import { buzz, play } from './sounds';
 import { cardsInWords, moveInWords } from './words';
@@ -42,8 +43,11 @@ const SORTS = {
   suit: (a: Card, b: Card) => suitOf(a) - suitOf(b) || rankOf(a) - rankOf(b) || a - b,
 };
 
-export function Table({ backend, code, game, hand, online, seats, react, menu, venue }: {
+export function Table({ backend, code, game, hand, online, seats, react, menu, venue, stake, onThrow, onRename }: {
   backend: Backend;
+  stake?: string;
+  onThrow?: (to: string, emoji: string) => void;
+  onRename?: (id: string) => void;
   code: string;
   game: PublicState;
   hand: HandState | null;
@@ -58,6 +62,8 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
   const [sent, setSent] = useState(-1);
   const [sort, setSort] = useState<keyof typeof SORTS>(() => (localStorage.getItem('b10-sort') === 'suit' ? 'suit' : 'rank'));
   const root = useRef<HTMLElement>(null);
+  /** The player about to have something thrown at them. */
+  const [aim, setAim] = useState<string | null>(null);
   const cards = [...(hand?.cards ?? [])].sort(SORTS[game.rules.runs ? sort : 'rank']);
   const selection = picked.filter((c) => cards.includes(c));
   const myTurn = game.turnId === me;
@@ -256,10 +262,11 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
             const move = game.moves[p.id];
             const at = ordered.indexOf(p) - (ordered.length - 1) / 2;
             return (
-              <li key={p.id} data-origin={`seat-${p.id}`} style={{ '--at': Math.abs(at) } as CSSProperties}
+              <li key={p.id} data-origin={`seat-${p.id}`} onClick={onThrow && (() => setAim(aim === p.id ? null : p.id))} style={{ '--at': Math.abs(at) } as CSSProperties}
                 className={`${p.id === game.turnId ? 'turn' : ''}${p.eliminated ? ' out' : ''}${!p.eliminated && danger(p.score, p.limit) ? ' danger' : ''}`}>
                 <span className="portrait">
                   <Face name={p.name} />
+                  {game.crown?.includes(p.id) && <i className="crown" role="img" aria-label="won the last game">👑</i>}
                   {!p.eliminated && <em key={p.cards} className="count" aria-label={p.cards < 0 ? 'cards hidden' : `${p.cards} cards`}>{p.cards < 0 ? '?' : p.cards}</em>}
                   {!!p.perks?.length && <span className="their-perks" title={p.perks.map((k) => PERKS[k].name).join(', ')}>{p.perks.map((k) => PERKS[k].icon).join('')}</span>}
                   {!online[p.id] && <i className="away" aria-label="away" />}
@@ -290,6 +297,16 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
         </div>
         <p className="caption" key={caption}>{caption}</p>
       </section>
+
+      {aim && onThrow && (
+        <div className="aim" role="group" aria-label={`Throw at ${nameOf(aim)}`}>
+          <b>At {nameOf(aim)}</b>
+          {THROWS.map((e) => <button key={e} aria-label={`Throw ${e}`} onClick={() => { onThrow(aim, e); setAim(null); }}>{e}</button>)}
+          {onRename && <button className="chip" onClick={() => { onRename(aim); setAim(null); }}>Rename</button>}
+          <button className="shut" aria-label="Cancel" onClick={() => setAim(null)}>✕</button>
+        </div>
+      )}
+      {stake && <p className="stake-line">Last place: {stake}</p>}
 
       {hand?.peek && (
         <div className="peek" role="status">
@@ -322,6 +339,7 @@ export function Table({ backend, code, game, hand, online, seats, react, menu, v
         </div>
         <div className={`me${mine && !mine.eliminated && danger(mine.score, mine.limit) ? ' danger' : ''}`} data-origin={`seat-${me}`}>
           <Face name={myName} />
+          {game.crown?.includes(me) && <i className="crown" role="img" aria-label="you won the last game">👑</i>}
           <span>
             <b>{mine?.score ?? 0} pts</b>
             {game.format === 'match' && !game.rounds && <i className="bar"><i style={{ width: `${Math.min(100, ((mine?.score ?? 0) / (mine?.limit ?? game.limit)) * 100)}%` }} /></i>}
