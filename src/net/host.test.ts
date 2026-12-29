@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Backend } from './backend';
 import { runHost } from './host';
+import { afterGame } from '../game/night';
 import { CLASSIC } from '../game/rules';
 import { SOLO_CODE, createSolo } from './solo';
 import { type HandState, type PublicState, TURN_MS, createRoom, joinRoom, paths, voteAgain } from './room';
@@ -120,18 +121,21 @@ describe('host', () => {
       }
       expect(table().status).toBe('matchOver');
     };
-    const out = [];
-    for (let game = 0; game < 3; game++) {
+    // A tied match knocks nobody out, so how many games a night takes is down to the cards.
+    let champions = 0;
+    for (let game = 0; game < 20 && !champions; game++) {
       await finish();
-      out.push(table().knockout!.out.length);
       const winners = table().winners;
+      const stands = afterGame(table())!;
       host.rematch();
       for (const [id, who] of [['ana', ana], ['ben', ben], ['cy', cy]] as const) await voteAgain(who, code, table().version);
       await vi.advanceTimersByTimeAsync(0);
       expect(table().crown).toEqual(winners);
+      // Whoever went out stays out, until a champion starts a fresh night.
+      expect(table().knockout!.out).toEqual(stands.champion ? [] : stands.out);
+      if (stands.champion) champions++;
     }
-    // Nobody out, then one, then a fresh night once a champion was found.
-    expect(out).toEqual([0, 1, 0]);
+    expect(champions).toBe(1);
     host.stop();
   });
 
