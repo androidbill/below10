@@ -315,11 +315,22 @@ li.danger .score { color: var(--danger); }
 
 @media (min-width: 800px) and (min-height: 620px) {
   .board { border-radius: 46% / 36%; padding-top: 18px; }
-  .seats { max-width: 700px; }
-  .seats li { translate: 0 calc(var(--at) * 30px); }
+  /* The arc is drawn with translate, which takes no room, so leave room for it above the piles. */
+  .seats { max-width: 700px; margin-bottom: calc(var(--arc) + 2px); }
+  .seats li { translate: 0 calc(var(--at) * var(--arc)); }
   .seats .move { font-size: 12px; }
-  .board { padding-top: 26px; }
-  .seats.compact li { flex: 0 0 104px; translate: 0 calc(var(--at) * 20px); }
+  .board { --arc: min(30px, 2vh); padding-top: min(26px, 2.6vh); }
+  .seats.compact li { flex: 1 1 0; max-width: 104px; translate: 0 calc(var(--at) * var(--arc) * .66); }
+}
+
+/* A short sideways screen: everyone on one row and smaller piles, so the table holds it all. */
+@media (min-width: 700px) and (max-height: 619px) {
+  .board { --cw: min(9.2vh, 56px); padding-top: 6px; padding-bottom: 6px; }
+  .seats li, .seats.compact li { translate: none; }
+  .seats.compact li { flex: 1 1 0; max-width: 104px; }
+  .seats .portrait { width: 40px; }
+  .seats .move { display: none; }
+  .stack-wrap { gap: 5px; }
 }
 
 /* ---------- Moments ---------- */
