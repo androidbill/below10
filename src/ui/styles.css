@@ -363,7 +363,8 @@ li.danger .score { color: var(--danger); }
 .aim .chip { width: auto; height: 36px; font-size: 13px; }
 .rename { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; background: rgb(0 0 0 / .32); border: 1px solid var(--line); color: inherit; font: inherit; text-align: center; }
 /* ---------- Home: all on one screen ---------- */
-.page.home { height: 100dvh; flex: none; gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+/* The smallest the screen gets, as the table uses: 100dvh came out taller than the screen on a phone. */
+.page.home { height: 100svh; flex: none; gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
 .home .fit-box { display: flex; flex-direction: column; }
 .home .fit { flex: 1 0 auto; gap: 10px; }
 .home .hero { min-height: 0; }
@@ -458,13 +459,12 @@ li.danger .score { color: var(--danger); }
 .missions li.done span { text-decoration: line-through; color: var(--muted); }
 .missions li.done b { color: #7ff0ab; }
 .missions .icon { width: 18px; height: 18px; }
-.home .hero { min-height: 170px; }
 .faces.big { max-width: none; justify-content: center; }
 .faces.big .avatar { width: 58px; height: 58px; margin: 0 -4px; border-width: 2px; }
 .marks { font-size: 26px; letter-spacing: .12em; }
 
 /* ---------- Results and the win screen: all on one screen ---------- */
-.page.results { height: 100dvh; flex: none; gap: 8px; }
+.page.results { height: 100svh; flex: none; gap: 8px; }
 .results .topbar, .results .sticky { flex: none; }
 .results .sticky { margin-top: 0; padding-top: 0; }
 .fit-box { flex: 1; min-height: 0; overflow: hidden; }
