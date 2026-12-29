@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { MIN_PLAYERS, SCORE_LIMIT } from '../game/engine';
 import { CLASSIC, type Rules, maxPlayers } from '../game/rules';
 import type { Backend } from '../net/backend';
-import { TURN_SECONDS, paths, voteAgain } from '../net/room';
+import { type Request, TURN_SECONDS, paths, voteAgain } from '../net/room';
 import type { Screen } from './App';
 import { Face } from './art/Avatar';
 import { Icon } from './art/Icon';
@@ -103,7 +103,10 @@ export function RoomView({ backend, code, onExit, onVenue }: {
         seats={seats}
         online={online}
         menu={menu}
-        onNext={() => host.current?.nextRound()}
+        onNext={() => {
+          if (isHost) host.current?.nextRound();
+          else void backend.set(`${paths(code).actions}/${me}`, JSON.stringify({ v: game.version, nonce: Date.now(), next: true } satisfies Request));
+        }}
         onVote={() => void voteAgain(backend, code, game.version)}
         onRematch={() => host.current?.rematch()}
         onMenu={exit}

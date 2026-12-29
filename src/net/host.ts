@@ -101,10 +101,16 @@ export async function runHost(backend: Backend, code: string): Promise<Host> {
   });
   const stopActions = backend.watchChildren(p.actions, (requests) => {
     for (const [playerId, json] of Object.entries(requests)) {
-      if (!state || state.game.status !== 'playing') return;
+      if (!state) return;
       try {
         const request = JSON.parse(json) as Request;
         if (request.v !== state.game.version) continue;
+        // Anyone at the table may move things on once a round is over.
+        if (request.next) {
+          if (state.game.status === 'roundOver' && state.game.players.some((x) => x.id === playerId)) commit(nextRound(state.game), true);
+          continue;
+        }
+        if (state.game.status !== 'playing') continue;
         const before = state.game;
         commit(apply(before, playerId, request.action));
         if (meta.bots) botsReact(before, state.game);

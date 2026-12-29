@@ -146,6 +146,12 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
   const caught = useMoment(done && result.declarerBeaten ? 'caught' : null, 2300);
   const fallen = game.players.filter((p) => p.eliminated && result.hands[p.id]).map((p) => name(p.id));
   const [ready, setReady] = useState(false);
+  // The next round can't be called until everyone has had time to read this one.
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setRead(true), 5000);
+    return () => clearTimeout(id);
+  }, []);
   useEffect(() => {
     if (!done) return;
     const wait = result.declarerBeaten ? 2300 : 0;
@@ -305,13 +311,11 @@ export function Results({ game, me, isHost, level, solo, mode, stage, venue, sea
                   ? <button className="btn" onClick={() => onMenu('tour')}>Tour map</button>
                   : <button className="btn" onClick={() => onMenu()}>{!solo && isHost ? 'End game · Main menu' : 'Main menu'}</button>}
               </>
-            ) : isHost ? (
+            ) : (
               <>
-                <button className="btn gold big" onClick={onNext}>{solo && player(me)?.eliminated ? 'Watch the next round' : 'Next round'}</button>
+                <button className={`btn gold big${read ? '' : ' held'}`} disabled={!read} onClick={onNext}>{solo && player(me)?.eliminated ? 'Watch the next round' : 'Next round'}</button>
                 {venue && player(me)?.eliminated && onVenue && <button className="btn" onClick={() => onVenue(venueAt)}>Try this table again</button>}
               </>
-            ) : (
-              <p className="centre muted">Waiting for the host…</p>
             )}
           </div>
         </div>

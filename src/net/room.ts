@@ -74,7 +74,8 @@ export function handState(game: Game, id: string): HandState {
     next: hasPerk(game, id, 'sight') ? r.deck[r.deck.length - 1] ?? null : null,
   };
 }
-export interface Request { v: number; nonce: number; action: Action }
+/** What a player sends the host: a move, or a call for the next round. */
+export type Request = { v: number; nonce: number } & ({ action: Action; next?: never } | { next: true; action?: never });
 
 export const paths = (code: string) => {
   const root = `rooms/${code}`;

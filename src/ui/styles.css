@@ -338,6 +338,8 @@ li.danger .score { color: var(--danger); }
 .turn-shout { position: fixed; inset: 0 0 12%; z-index: 19; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; }
 .turn-shout b { max-width: 100%; padding: 10px 26px; border-radius: 999px; background: rgb(0 0 0 / .84); border: 2px solid var(--gold); box-shadow: 0 0 34px rgb(233 196 106 / .45); font: italic 900 min(9vw, 44px)/1.15 var(--display); color: var(--ivory); text-align: center; overflow-wrap: anywhere; animation: pop .35s var(--spring), fade .25s 1.25s reverse forwards; }
 .turn-shout.mine b { color: var(--gold-hi); }
+/* Keeps its space, so nothing jumps when it arrives. */
+.btn.held { visibility: hidden; }
 .shake { animation: shake .5s linear; }
 .slam { animation: slam .35s var(--spring); }
 .dots i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; animation: dot 1s infinite; }

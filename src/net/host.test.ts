@@ -77,6 +77,27 @@ describe('host', () => {
     host.stop();
   });
 
+  it('lets any player call the next round', async () => {
+    vi.useFakeTimers();
+    const { data, make } = memoryBackends();
+    const [ana, ben] = [make('ana'), make('ben')];
+    const code = await createRoom(ana, 'Ana');
+    await joinRoom(ben, code, 'Ben');
+    const p = paths(code);
+    const table = () => JSON.parse(data.get(p.public)!) as PublicState;
+    const host = await runHost(ana, code);
+    host.start();
+    await vi.advanceTimersByTimeAsync(0);
+    // Nobody moves, so the clock plays the round out.
+    for (let i = 0; i < 60 && table().status === 'playing'; i++) await vi.advanceTimersByTimeAsync(TURN_MS + 1000);
+    expect(table().status).toBe('roundOver');
+    await ben.set(`${p.actions}/ben`, JSON.stringify({ v: table().version, nonce: 1, next: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(table().status).toBe('playing');
+    expect(table().roundNo).toBe(2);
+    host.stop();
+  });
+
   it('keeps you at the table when you replay a bot game', async () => {
     vi.useFakeTimers();
     const store = new Map<string, string>();
