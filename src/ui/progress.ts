@@ -171,7 +171,7 @@ export function award(p: Progress, game: Finished): { progress: Progress; reward
   }
 
   const touring = TOUR.some((v) => v.id === game.venue);
-  const stars = touring ? starsFor(game.won, t, game.score, game.limit) : 0;
+  const stars = touring ? starsFor(game.won, t, game.score, Math.min(game.limit, TOUR.find((v) => v.id === game.venue)!.limit)) : 0;
   const had = touring ? p.stars[game.venue!] ?? 0 : 0;
   if (stars && !had) lines.push(['New venue cleared', 100]);
   if (stars > had) lines.push([`New stars × ${stars - had}`, (stars - had) * 30]);

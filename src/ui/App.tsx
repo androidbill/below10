@@ -4,6 +4,7 @@ import { RUDE_NAME, isRude } from '../net/names';
 import { createRoom, joinRoom, paths } from '../net/room';
 import { DAILY_CODE, RUN_CODE, SOLO_CODE, clearSolo, createSolo, hasSoloGame, soloBackend } from '../net/solo';
 import { savedRules } from './HouseRules';
+import { TableSetup } from './TableSetup';
 import { Home } from './Home';
 import { savedLimit } from './MatchTotal';
 import { type AvatarId, fullName, saveAvatar, saveName, savedAvatar, savedName } from './players';
@@ -13,7 +14,7 @@ import { Confirm } from './Sheet';
 import { type BotChoice, DailyScreen, Friends, Gauntlet, League, QuickGame, Tour } from './Screens';
 import { daily, dailySetup, finishDaily, startDaily } from './daily';
 import { dayNumber } from './day';
-import { run, stageSetup } from './gauntlet';
+import { STAGES, run, stageSetup } from './gauntlet';
 import { applyFelt, savedFelt } from './theme';
 import { savedTurn } from './TurnTimer';
 
@@ -128,6 +129,10 @@ export function App() {
     };
   };
 
+  /** A Tour table or Gauntlet fight waiting for its settings. */
+  const [setting, setSetting] = useState<{ title: string; setup: BotChoice; deal: (setup: BotChoice) => void } | null>(null);
+  const setUp = (index: number, deal: (setup: BotChoice) => void) => setSetting({ title: TOUR[index].name, setup: startVenue(index), deal });
+
   /** Carries on with a saved fight or deal, or deals a new one. */
   const resume = async (slot: string, venue: string, choice: BotChoice) => {
     const saved = await solo.get(paths(slot).meta);
@@ -150,9 +155,14 @@ export function App() {
     }
     await resume(DAILY_CODE, choice.venue!, choice);
   };
-  const fight = () => {
+  const fight = async () => {
     const r = run();
-    if (r && !r.over && !r.offer) void resume(RUN_CODE, `run-${r.stage}`, stageSetup(r));
+    if (!r || r.over || r.offer) return;
+    const setup = stageSetup(r);
+    const saved = await solo.get(paths(RUN_CODE).meta);
+    // A fight already under way keeps the settings it was dealt with.
+    if (saved && (JSON.parse(saved) as { venue?: string }).venue === setup.venue) return open(RUN_CODE);
+    setSetting({ title: STAGES[r.stage].name, setup, deal: (chosen) => void launch(chosen, RUN_CODE) });
   };
 
   /** Back to the menus. A finished game is thrown away; one in progress is kept. */
@@ -182,8 +192,18 @@ export function App() {
     });
   }, [solo, playing]);
 
+  const settings = setting && (
+    <TableSetup title={setting.title} setup={setting.setup} onClose={() => setSetting(null)}
+      onDeal={(chosen) => { setSetting(null); setting.deal(chosen); }} />
+  );
+
   if (playing) {
-    return <RoomView key={`${playing}-${soloRun}`} backend={solo} code={playing} onExit={leaveSolo} onVenue={(i) => void launch(startVenue(i))} />;
+    return (
+      <>
+        <RoomView key={`${playing}-${soloRun}`} backend={solo} code={playing} onExit={leaveSolo} onVenue={(i) => setUp(i, (chosen) => void launch(chosen))} />
+        {settings}
+      </>
+    );
   }
   if (backend && room) return <RoomView key={room} backend={backend} code={room} onExit={leaveRoom} />;
 
@@ -193,10 +213,11 @@ export function App() {
         <Home name={name} avatar={avatar} onProfile={profile} go={go} error={error}
           onContinue={savedGame ? () => open(SOLO_CODE) : undefined} />
       )}
-      {screen === 'tour' && <Tour onBack={() => go('home')} onPlay={(i) => start(startVenue(i))} />}
+      {screen === 'tour' && <Tour onBack={() => go('home')} onPlay={(i) => setUp(i, start)} />}
       {screen === 'quick' && <QuickGame onBack={() => go('home')} onStart={start} />}
       {screen === 'daily' && <DailyScreen onBack={() => go('home')} onPlay={() => void playDaily()} />}
-      {screen === 'gauntlet' && <Gauntlet onBack={() => go('home')} onFight={fight} />}
+      {screen === 'gauntlet' && <Gauntlet onBack={() => go('home')} onFight={() => void fight()} />}
+      {settings}
       {screen === 'league' && <League me={fullName(avatar, name.trim())} onBack={() => go('friends')} />}
       {screen === 'friends' && (
         <Friends name={name} avatar={avatar} onProfile={profile} onBack={() => go('home')} onLeague={() => go('league')} busy={busy} error={error} code={code}
